@@ -1,0 +1,37 @@
+name: Draw baselines once (temporary)
+
+# Temporary: draws the screenshot baselines on CI's runner and prints the changed ones as base64 in
+# the log, so they can be committed on a fix branch. This branch is deleted once that is done.
+
+on:
+  push:
+    branches: [ci/draw-storefront-once]
+
+permissions:
+  contents: read
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Draw the pictures that changed
+        run: npx playwright test e2e/visual.spec.ts --update-snapshots=changed
+      - name: Print the changed pictures
+        run: |
+          git status --porcelain e2e/visual.spec.ts-snapshots
+          for f in $(git diff --name-only -- e2e/visual.spec.ts-snapshots) $(git ls-files --others --exclude-standard e2e/visual.spec.ts-snapshots); do
+            echo "=====BEGIN $f $(sha256sum "$f" | cut -d' ' -f1)"
+            base64 -w 120 "$f"
+            echo "=====END $f"
+          done
