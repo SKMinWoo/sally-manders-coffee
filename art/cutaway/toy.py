@@ -389,8 +389,11 @@ shell_box("east", OX1, OX1 + T, YS - T, N1, FLOOR + 1.23, RZ)
 # and the two creams fought in the render as stripes across the end of the set. Tuck it a centimetre
 # inside on both sides, so the roof-on frame shows only the shell and the roof-off one only the wall.
 _ww = bpy.data.objects["wall-w"]
+# (box() applies the object's location, so its vertices are in the set's own coordinates: scale about
+# the wall's middle, or the whole wall slides 0.7 m into the café and leaves its panelling behind.)
+_mid = XW - T / 2
 for v in _ww.data.vertices:
-    v.co.x *= (T - 0.02) / T
+    v.co.x = _mid + (v.co.x - _mid) * (T - 0.02) / T
 # the awning over the café's glass, and the sign board on the roof
 me = bpy.data.meshes.new("shell-awning")
 ay0, ay1, az0, az1 = N1, N1 + 0.75, DOOR[2] + 0.2, DOOR[2] - 0.12
@@ -735,13 +738,13 @@ VIEW = {"eye": (-0.3802, 0.5986, 0.4828),   # 35 deg down (the Study's was 30): 
          "look": (-0.0707, -0.0175, 0.0), "focus": (0.0, 0.0, 0.02), "lens": 50.0, "fstop": 2.8,
         "frame": (2400, 1500)}
 RIG = {
-    "lamp": {"at": (-0.7217, -0.5652, 1.0066), "aim": (-0.1511, 0.0152, -0.0234), "size": 0.22, "colour": (1.0, 0.70, 0.42), "spread": 55},
+    "lamp": {"at": (-0.7217, -0.5652, 1.0066), "aim": (-0.1511, 0.0152, -0.0234), "size": 0.32, "colour": (1.0, 0.70, 0.42), "spread": 55},
     # a warm card just off the street side, as a photographer bounces light into a model's shadowed face
     "bounce": {"at": (-0.12, 0.42, 0.07), "aim": (-0.02, 0.0, 0.025), "size": 0.3, "colour": (1.0, 0.84, 0.64)},
     "fill": {"at": (1.9969, -1.5107, 1.1566), "aim": (-0.1528, -0.0348, -0.1434), "size": 1.6, "colour": (0.62, 0.72, 1.0)},
     # the Study's light states: lamp and fill watts, the street lamp and the glow inside
-    "night": {"lamp": 9, "fill": 6, "bounce": 0.5, "world": ("#0D0A08", 0.35), "street": 0.5, "inside": 0.25},
-    "dark": {"lamp": 0, "fill": 4, "bounce": 0.12, "world": ("#08070A", 0.3), "street": 0.6, "inside": 0.3},
+    "night": {"lamp": 9, "fill": 6, "bounce": 0.5, "world": ("#A08A70", 2.2), "street": 0.5, "inside": 0.25},
+    "dark": {"lamp": 0, "fill": 9, "bounce": 0.45, "world": ("#8C8478", 2.1), "street": 0.6, "inside": 0.3},
 }
 POINTS = {k: [round(v, 5) for v in local(p)] for k, p in OUTSIDE.items()}
 POINTS.update({f"walk-{k}": [round(v, 5) for v in local((x, y, FLOOR))] for k, (x, y) in WALK.items() if k.startswith(("street", "door"))})

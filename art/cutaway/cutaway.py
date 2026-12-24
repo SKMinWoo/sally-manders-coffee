@@ -82,9 +82,31 @@ BOUNCE = rig_area("bounce-card", RIG["bounce"], 0.5)
 # The card only lifts the street front's faces. Low and in front, its own shadows ran the wrong way
 # up the page, against the lamp's, so it casts none (a white card's shadow is too soft to see anyway).
 BOUNCE.data.use_shadow = False
+# At the strength the rest of the set needs, the reading lamp and the street lamp (which stands a hand's
+# breadth from the sign's end) burnt "Mander's" and the awning's last stripes to white. Those few pieces take
+# their light from dimmer copies instead (Cycles' light linking), so the shop's name reads to its end.
+def linked(L, obs, state):
+    c = bpy.data.collections.new(f"{L.name}-links")
+    for ob in obs: c.objects.link(ob)
+    for o in c.collection_objects: o.light_linking.link_state = state
+    L.light_linking.receiver_collection = c
+NEAR_LAMP = [ob for ob in BUILT if ob.name.split(".")[0] in ("shell-sign", "shell-sign-text", "shell-awning")]
+SIGN_LAMP = rig_area("sign-lamp", RIG["lamp"], 9)
+SIGN_SHARE = float(ARGS.get("sign", 0.3))
+# and the deck's blue under this page's warm fill, which greyed it
+if "roof-deck" in TOY:
+    for n_ in TOY["roof-deck"].node_tree.nodes:
+        if n_.type == "BSDF_PRINCIPLED":
+            n_.inputs["Coat Weight"].default_value = 0.0; n_.inputs["Specular IOR Level"].default_value = 0.15
+            n_.inputs["Base Color"].default_value = lin("#2A3A56")
 bpy.ops.object.light_add(type="POINT", location=w(STREET_AT) + Vector((0, 0, 0.006)))
 STREET = bpy.context.object; STREET.data.shadow_soft_size = 0.002; STREET.data.color = (1.0, 0.75, 0.45)
 STREET.visible_camera = False
+STREET_SHARE = float(ARGS.get("sign-street", 0.08))
+SIGN_STREET = STREET.copy(); SIGN_STREET.data = STREET.data.copy(); SIGN_STREET.name = "sign-street"
+scene.collection.objects.link(SIGN_STREET)
+for a_, b_ in ((LAMP, SIGN_LAMP), (STREET, SIGN_STREET)):
+    linked(a_, NEAR_LAMP, "EXCLUDE"); linked(b_, NEAR_LAMP, "INCLUDE")
 world = bpy.data.worlds.new("study-room"); scene.world = world; world.use_nodes = True
 BG = world.node_tree.nodes["Background"]
 ROOM_LIGHTS = [ob for ob in BUILT if ob.type == "LIGHT"]
@@ -92,9 +114,9 @@ ROOM_BASE = {ob.name: ob.data.energy for ob in ROOM_LIGHTS}
 
 def light(state):
     c = RIG[state]
-    LAMP.data.energy = c["lamp"]; FILL.data.energy = c["fill"]; BOUNCE.data.energy = c["bounce"]
+    LAMP.data.energy = c["lamp"]; SIGN_LAMP.data.energy = c["lamp"] * SIGN_SHARE; FILL.data.energy = c["fill"]; BOUNCE.data.energy = c["bounce"]
     BG.inputs[0].default_value = lin(c["world"][0]); BG.inputs[1].default_value = c["world"][1]
-    STREET.data.energy = c["street"]
+    STREET.data.energy = c["street"]; SIGN_STREET.data.energy = c["street"] * STREET_SHARE
     k = c["inside"] / 0.25            # the Study's glow inside, relative to its night value
     for ob in ROOM_LIGHTS:
         ob.data.energy = ROOM_BASE[ob.name] * k
@@ -348,6 +370,8 @@ def _near_first_staff(ob):
 BARISTA = [ob for ob in STAFF_OBS if _near_first_staff(ob)]
 
 PEG_ROOM_GAIN = float(ARGS.get("room", 0.15))
+PEG_WORLD_GAIN = float(ARGS.get("peg-world", 0.3))
+PEG_LAMP_GAIN = float(ARGS.get("peg-lamp", 0.6))
 def render_pegs():
     for ob in BUILT:
         if alive(ob) and ob.type in ("MESH", "FONT"):
@@ -355,11 +379,14 @@ def render_pegs():
     CATCHER.hide_render = True
     bpy.ops.mesh.primitive_plane_add(size=1.6 * PEG_S * 3, location=PEG_FOOT)
     floor = bpy.context.object; floor.name = "peg-catcher"; floor.is_shadow_catcher = True
+    # it takes the shadow and gives nothing back: its cream shone in the varnish and turned navy to grey
+    floor.visible_glossy = False; floor.visible_diffuse = False
     floor.data.materials.append(principled("peg-floor", "#E9DDC2", 0.6)[0])
     scene.camera = pcam
     r.resolution_x = r.resolution_y = PEG_PX; r.resolution_percentage = 100
     r.image_settings.quality = 90
-    out = OUT if QUICK else PUB
+    # raw, for shadow.mjs --pegs to grade into public/cutaway
+    out = os.path.join(OUT, "pegs"); os.makedirs(out, exist_ok=True)
     dx, dy = PEG_AT[0] - STAFF[0][0], PEG_AT[1] - STAFF[0][1]
     for ob in BARISTA:
         ob.location += Vector((dx, dy, 0))
@@ -379,6 +406,9 @@ def render_pegs():
         # set they're shaded and mostly light the tables, so they get a fraction of their power here
         for ob in ROOM_LIGHTS:
             ob.data.energy *= PEG_ROOM_GAIN
+        # nor do any walls stand round a peg to keep the room's own light off it: at the set's level it came
+        # out mint and peach where the paint is teal and mustard
+        BG.inputs[1].default_value *= PEG_WORLD_GAIN; LAMP.data.energy *= PEG_LAMP_GAIN
         # A sprite's shadow is baked where it was shot, so it points the same way wherever the page
         # stands it. Under the reading lamp that's true of the whole set (the lamp is high and far,
         # so its shadows run parallel), but with the lamp off the nearest light is the street lamp,
@@ -475,6 +505,7 @@ def group_of(ob):
     nm = ob.name.split(".")[0]
     lo_, hi_ = fbox(ob)
     cx, cy, cz = (lo_.x + hi_.x) / 2, (lo_.y + hi_.y) / 2, (lo_.z + hi_.z) / 2
+    if nm == "wall-w": return "end-wall"      # the barista at the machine stands behind it
     if nm.startswith("van-"): return "van"
     if nm in ("trunk", "crown") and cx > ALLEY_E - 0.5: return "tree"
     if nm in ("lamp-post", "lamp-post-foot", "lamp-ball"): return "lamppost"
@@ -694,7 +725,8 @@ def render_close(k, pass_):
     r.resolution_percentage = 200
     fwd = cam.matrix_world.to_quaternion() @ Vector((0, 0, -1))
     cd.dof.focus_distance = (w(ANCH[k]) - cam.location).dot(fwd)   # the focal plane is square to the lens
-    out = os.path.join(OUT if QUICK else PUB, "close"); os.makedirs(out, exist_ok=True)
+    # raw, for shadow.mjs --close to grade into public/cutaway/close
+    out = os.path.join(OUT, "close"); os.makedirs(out, exist_ok=True)
     r.filepath = os.path.join(out, f"{k}-{pass_}.webp")
     if not META_ONLY:
         bpy.ops.render.render(write_still=True)
