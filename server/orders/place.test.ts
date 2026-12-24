@@ -1,13 +1,15 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { eq } from "drizzle-orm";
+import { eq, lt } from "drizzle-orm";
 import { PUBLIC_ID } from "@/lib/ids";
 import type { Db } from "@/server/platform/db/client";
-import { findOrder } from "./repository";
+import { countOrders, findOrder, insertOrder } from "./repository";
 import { orders } from "@/server/platform/db/schema";
 import { testDb } from "@/server/platform/db/test-db";
 import { ensureDays } from "@/server/simulator";
+import { DRILL_LIMITS, RUSH, runDrill } from "./drill";
 import { LIMITS, placeVisitorOrder, visitorTicket } from "./place";
+import { STEPS } from "./spans";
 
 let db: Db, close: () => Promise<void>;
 before(async () => {
@@ -107,4 +109,87 @@ test("when the day's rail is full, nobody else gets on it", async () => {
   const full = { ...LIMITS, perDay: 3 }; // the day already has more than 3 visitor orders from the tests above
   const r = await placeVisitorOrder(db, order([{ itemId: "drip", qty: 1 }]), { visitorHash: fresh(), now: at(30), limits: full });
   assert.ok(!r.ok && r.reason === "rail-full");
+});
+
+const mine = (visitorHash: string) => db.select({ id: orders.id }).from(orders).where(eq(orders.visitorHash, visitorHash));
+const drip = order([{ itemId: "drip", qty: 1 }]);
+
+test("the same check sent twice with its key is one order: at once, and again later", async () => {
+  const me = fresh(), requestKey = crypto.randomUUID();
+  const both = await Promise.all([0, 1].map(() => placeVisitorOrder(db, drip, { visitorHash: me, now: at(60), requestKey })));
+  const later = await placeVisitorOrder(db, drip, { visitorHash: me, now: at(65), requestKey });
+  const got = [...both, later].map((r) => (r.ok ? r : assert.fail(r.message)));
+  assert.equal(new Set(got.map((r) => r.publicId)).size, 1);
+  assert.deepEqual(got.map((r) => r.replayed).sort(), [false, true, true]);
+  assert.equal(later.ok && later.rows, 0);
+  assert.equal((await mine(me)).length, 1);
+});
+
+test("a repeat is answered even at the limit, and a used key on a different check is refused", async () => {
+  const me = fresh(), requestKey = crypto.randomUUID();
+  assert.ok((await placeVisitorOrder(db, drip, { visitorHash: me, now: at(70), requestKey })).ok);
+  for (let i = 1; i < LIMITS.perVisitor; i++) assert.ok((await placeVisitorOrder(db, drip, { visitorHash: me, now: at(70) })).ok);
+  const again = await placeVisitorOrder(db, drip, { visitorHash: me, now: at(71), requestKey });
+  assert.ok(again.ok && again.replayed);
+  const other = await placeVisitorOrder(db, order([{ itemId: "latte", qty: 1 }]), { visitorHash: me, now: at(71), requestKey });
+  assert.ok(!other.ok && other.reason === "key-reused");
+  const notAKey = await placeVisitorOrder(db, drip, { visitorHash: fresh(), now: at(71), requestKey: "1" });
+  assert.ok(!notAKey.ok && notAKey.reason === "invalid");
+});
+
+// Counting first and storing after let all twenty through: each saw no orders yet.
+test("twenty orders at once from one visitor: five are stored, the rest are told to wait", async () => {
+  const me = fresh();
+  const rs = await Promise.all(Array.from({ length: 20 }, () => placeVisitorOrder(db, drip, { visitorHash: me, now: at(80) })));
+  assert.equal(rs.filter((r) => r.ok).length, LIMITS.perVisitor);
+  assert.ok(rs.every((r) => r.ok || r.reason === "slow-down"));
+  assert.equal((await mine(me)).length, LIMITS.perVisitor);
+});
+
+test("the day's limit holds against a burst too", async () => {
+  const day = new Date("2026-12-01T18:00:00Z"), limits = { ...LIMITS, perDay: 3 };
+  const rs = await Promise.all(Array.from({ length: 8 }, () => placeVisitorOrder(db, drip, { visitorHash: fresh(), now: day, limits })));
+  assert.equal(rs.filter((r) => r.ok).length, 3);
+  assert.ok(rs.every((r) => r.ok || r.reason === "rail-full"));
+});
+
+test("an order and its lines are stored together or not at all", async () => {
+  const me = fresh();
+  const o = { publicId: "test-atomic", day: "2026-11-13", ticket: "A-900", placedAt: NOON, readyAt: at(5), subtotalCents: 100, taxCents: 8, visitorHash: me, requestKey: null };
+  await assert.rejects(insertOrder(db, o, [{ itemId: "no-such-item", qty: 1, priceCents: 100 }]));
+  assert.equal((await mine(me)).length, 0);
+});
+
+test("each order reports its own five steps, timed, in the order they ran", async () => {
+  const r = await placeVisitorOrder(db, drip, { visitorHash: fresh(), now: at(90) });
+  assert.deepEqual(r.spans.map((x) => x.step), [...STEPS]);
+  assert.ok(r.spans.every((x) => x.ms >= 0 && x.runs === 1));
+  assert.equal(r.ok && r.rows, 2, "one order, one line");
+});
+
+test("the drills run the real thing, and none of it reaches the shop's books", async () => {
+  const before = await countOrders(db, "2026-11-13", at(600));
+  const run = async (kind: "twice" | "rush" | "penny", visitor = "a-drill-visitor-hash") => {
+    const r = await runDrill(db, kind, { visitor });
+    return "refused" in r ? assert.fail(r.refused) : r;
+  };
+  const twice = await run("twice");
+  assert.deepEqual([twice.stored, twice.answers.length], [1, 2]);
+  const rush = await run("rush");
+  assert.equal(rush.stored, LIMITS.perVisitor);
+  assert.equal(rush.answers.find((a) => !a.ok)?.times, RUSH - LIMITS.perVisitor);
+  const penny = await run("penny");
+  assert.deepEqual([penny.stored, penny.answers[0]!.ok], [0, false]);
+  assert.match(penny.answers[0]!.what, /priceCents/);
+  assert.equal(await countOrders(db, "2026-11-13", at(600)), before);
+  const [row] = await db.select({ publicId: orders.publicId }).from(orders).where(lt(orders.day, "2000-01-01")).limit(1);
+  assert.equal(await findOrder(db, row!.publicId, at(600)), undefined, "a drill's order has no page");
+});
+
+test("the drills have a limit of their own, and are swept ten minutes later", async () => {
+  const visitor = "a-busy-drill-visitor", t0 = Date.now();
+  for (let i = 0; i < DRILL_LIMITS.perVisitor; i++) assert.ok("stored" in (await runDrill(db, "twice", { visitor, at: t0 })));
+  assert.ok("refused" in (await runDrill(db, "twice", { visitor, at: t0 })));
+  assert.ok("stored" in (await runDrill(db, "twice", { visitor, at: t0 + DRILL_LIMITS.windowMs + 1 })));
+  assert.equal((await db.select({ id: orders.id }).from(orders).where(lt(orders.day, "2000-01-01"))).length, 1);
 });

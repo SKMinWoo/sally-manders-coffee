@@ -11,7 +11,7 @@
 // "one" is allowed, because "no one" and "one of" are how people write; the rest are not.
 
 const NUMBER_WORDS =
-  /\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|dozen|dozens|half|twice|double|doubled|triple|tripled|percent|quarter)\b/i;
+  /\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozens?|couple|zero|half|halves|halved|thirds?|quarters?|twice|thrice|doubled?|tripled?|quadrupled?|tenfold|percent)\b/i;
 
 /** Longest body kept: a brief is a few sentences on a note, not a report. */
 export const MAX_CHARS = 700;
