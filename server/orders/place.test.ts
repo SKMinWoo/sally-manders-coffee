@@ -174,7 +174,7 @@ test("the drills run the real thing, and none of it reaches the shop's books", a
     return "refused" in r ? assert.fail(r.refused) : r;
   };
   const twice = await run("twice");
-  assert.deepEqual([twice.stored, twice.answers.length], [1, 2]);
+  assert.deepEqual([twice.stored, twice.allowed, twice.answers.length], [1, 1, 2]);
   const rush = await run("rush");
   assert.equal(rush.stored, LIMITS.perVisitor);
   assert.equal(rush.answers.find((a) => !a.ok)?.times, RUSH - LIMITS.perVisitor);

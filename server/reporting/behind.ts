@@ -2,7 +2,7 @@
 // time, so the comparison is fair at 9 am as well as at 9 pm. Cached a minute, like the pulse.
 
 import { unstable_cache } from "next/cache";
-import { addDays, sameTimeDaysBefore, shopClock, type ShopDate } from "@/lib/time";
+import { addDays, hoursOf, sameTimeDaysBefore, shopClock, type ShopDate } from "@/lib/time";
 import { shopDb } from "@/server/platform/db/client";
 import { daySummary, itemsSold, ordersByHour, type DaySummary, type ItemSold } from "./metrics";
 import { daypartOf, DAYPARTS, type Daypart } from "@/server/menu";
@@ -53,3 +53,13 @@ export async function readBehind(now: Date): Promise<Behind> {
 }
 
 export const getBehind = unstable_cache(() => readBehind(now()), ["behind", stoppedAt()], { revalidate: 60 });
+
+/** Yesterday, whole, against the same weekday a week before: what the home page shows until today has something to say. */
+export const getYesterday = unstable_cache(
+  async () => {
+    const yesterday = addDays(shopClock(now()).date, -1);
+    return readBehind(new Date(+hoursOf(addDays(yesterday, 1))[0]!.start - 1));
+  },
+  ["behind-yesterday", stoppedAt()],
+  { revalidate: 60 },
+);

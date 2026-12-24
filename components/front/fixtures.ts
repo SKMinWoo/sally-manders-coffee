@@ -20,7 +20,7 @@ export interface Fixture {
 export const FIXTURES: readonly Fixture[] = [
   {
     key: "door", title: "The front door", tech: "The public API", claim: "full-stack", figure: 1,
-    blurb: "Every guest comes in through here, and so does any partner: the shop orders through the same versioned API it documents as OpenAPI.",
+    blurb: "The way in for other programs: a versioned, read-only API, documented as OpenAPI. The guests, the live charts and the résumé site all read from it.",
     links: [{ label: "Read the API", href: "/docs" }],
   },
   {
@@ -30,7 +30,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     key: "till", title: "The till", tech: "Order intake", claim: "full-stack", figure: 0,
-    blurb: "Checks each order and clips a ticket to the rail. Every guest walking in is an order the simulator wrote for today, and each one waits exactly as long as it says.",
+    blurb: "Checks each order, prices it from the menu and stores it once, however many times it is sent. Twenty at the same moment can’t get past its limits.",
     links: [{ label: "Order ahead", href: "/order" }],
   },
   {
@@ -46,8 +46,8 @@ export const FIXTURES: readonly Fixture[] = [
     blurb: "Makes every drink: one Next.js app built as domain modules, each with one way in, and a lint rule that stops them reaching into each other.",
   },
   {
-    key: "desk", title: "The brief", tech: "A model-drafted brief", claim: "ai-adoption", figure: 1,
-    blurb: "Each morning a model (Gemini's free tier) drafts the manager's brief, or a template does when there's no key. A guard checks that every number in it came from the pantry, and turns back any draft that wrote its own.",
+    key: "desk", title: "The brief", tech: "A brief with a guard", claim: "ai-adoption", figure: 1,
+    blurb: "Each morning a model (Gemini's free tier) drafts the manager's brief when it has a key, and a template writes it when it doesn't. A guard checks that every number in it came from the pantry, and turns back any draft that wrote its own.",
   },
   {
     key: "cabinet", title: "The ledgers", tech: "Server-side Excel export", claim: "excel-export", figure: 0,
@@ -55,15 +55,15 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     key: "certificate", title: "The certificate", tech: "CI quality gates", claim: "quality-gates", figure: 0,
-    blurb: "No release without it: unit and browser tests, screenshot baselines and the security scans.",
+    blurb: "No release without it: types, lint, unit and browser tests, screenshot baselines, the coverage bar and an audit of what ships.",
   },
   {
     key: "clock", title: "The clock", tech: "An uptime probe", claim: "zero-downtime", figure: 0,
-    blurb: "A probe that checks the shop on a schedule and records every answer.",
+    blurb: "Not built yet: a probe that will check the shop on a schedule and keep every answer.",
   },
   {
     key: "van", title: "The truck", tech: "Deploys", claim: "aks", figure: 0,
-    blurb: "Ships each release: a deploy job, and a Helm chart that Argo CD syncs to a cluster.",
+    blurb: "Not built here yet: a container image and a Helm chart that Argo CD will sync to a cluster.",
   },
   {
     key: "pantry", title: "The pantry", tech: "Postgres on Neon", claim: "full-stack", figure: 0,
@@ -71,7 +71,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     key: "dining", title: "The dining room", tech: "A load test", claim: "performance", figure: 0,
-    blurb: "Each seat stands for a database connection. Under a CI load test, the seats ran out before anything else did.",
+    blurb: "Not on main yet: a load test run in CI. Each seat stands for a database connection.",
     links: [{ label: "What the test found", href: "/office#performance" }],
   },
 ];

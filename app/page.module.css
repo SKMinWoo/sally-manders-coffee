@@ -6,6 +6,7 @@
 .headline { font-size: clamp(34px, 6vw, 44px); margin-top: 6px; }
 .headline :global(.script) { display: block; margin-top: .1em; font-size: .5em; text-transform: none; color: var(--teal); text-shadow: .03em .04em 0 var(--black); }
 .lede > p:first-child { font-size: 16px; line-height: 1.5; }
+.lede > p:first-child a { color: var(--red); font-weight: 700; text-underline-offset: 3px; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
 .cta a {
   padding: 12px 20px 10px;
@@ -70,7 +71,7 @@
 /* the ticks and the link both on the left: on a phone the floating Order button sits over the slip's right end */
 .slipFoot { display: flex; align-items: center; gap: 18px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed #6E9A7A88; }
 .slipLine span { white-space: nowrap; }
-.slipFoot a { order: 1; font: 700 12px/1 var(--font-cond), sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--red); text-underline-offset: 3px; }
+.slipFoot a { order: 1; display: inline-flex; align-items: center; min-height: 40px; margin-block: -10px; font: 700 12px/1 var(--font-cond), sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--red); text-underline-offset: 3px; }
 .slipDays { display: flex; gap: 3px; }
 .slipDays i { width: 14px; height: 7px; border-radius: 2px; border: 1.5px solid var(--rule); }
 .slipDays .slipDone { background: var(--teal); border-color: var(--teal); }

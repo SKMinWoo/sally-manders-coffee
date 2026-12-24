@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import type { Walk, World } from "@/lib/footfall";
 import { FIXTURES, type Fixture, type FixtureKey } from "./fixtures";
 import { GuestsLayer, type FootfallState } from "./Guests";
+import { formatMs, type Stop } from "./journey";
+import xrayMap from "./xray.json";
 import type { Occluders, PegMeta } from "./pegs";
 import { LEAVE_EVENT, type Leave } from "./leave";
 import { ROOF_COOKIE } from "./roof";
@@ -67,6 +69,8 @@ export function Model({
   onHot,
   coming,
   footfall,
+  trail,
+  xray,
 }: {
   meta: Meta;
   beauty: StaticImageData;
@@ -102,6 +106,10 @@ export function Model({
   /** the parts not running yet, whose beads are dashed */
   coming: readonly FixtureKey[];
   footfall: FootfallState;
+  /** the visitor's own order being followed: its stops, and how many it has reached (journey.ts) */
+  trail: { stops: Stop[]; reached: number } | null;
+  /** the X-ray view: every bead wears the name of the file behind it */
+  xray: boolean;
 }) {
   const [W, H] = meta.size;
   const [roofState, setRoof] = useState<"on" | "lifting" | "off" | "closing" | "lowering">(lift ? "on" : "off");
@@ -189,7 +197,7 @@ export function Model({
   // The model is always seen whole and never covered: the beads are the only marks on it, each a
   // fixed point that names itself on hover, and the card a bead opens sits beside the model.
   return (
-    <div className={built ? s.built : undefined}>
+    <div className={built && !trail ? s.built : undefined} data-xray={xray ? "" : undefined}>
       {/* the Study's cut-out lands on this frame (the portfolio's ZoomLink names it the same): it is
           exactly the render at every width (narrow, wider than the column and shifted left), and it
           arrives showing the very file the Study flies in (hero-closed.webp), so the morph is one
@@ -251,7 +259,8 @@ export function Model({
         {/* The beads: a painted bead per fixture that never moves. Its name is a tooltip that takes no
             pointer, so pointing at a bead can't shift what's under the pointer (the old tags grew into
             cards on hover and slid out from under it, which made hover flicker) */}
-        {built &&
+        {trail && <Trail {...trail} meta={meta} hot={hot} onHot={onHot} />}
+        {built && !trail &&
           FIXTURES.map((f, i) => {
             const n = i + 1;
             // a part not running yet has no bead on the model: the list beside it says what's coming
@@ -279,11 +288,68 @@ export function Model({
                   <b>{f.tech}</b>
                   <i>{f.title}</i>
                 </span>
+                {xray && <span className={s.tag} aria-hidden="true">{fileOf(f.key)}</span>}
               </button>
             );
           })}
       </div>
     </div>
+  );
+}
+
+/** The name of the main file behind a part, without its folders. */
+export const fileOf = (k: FixtureKey) => xrayMap[k].code[0]?.path.split("/").pop();
+
+/**
+ * An order's way through the model: a numbered bead at each stop, and a line drawn from one to the
+ * next as the order gets there. The stop it has reached names what happened and how long it took.
+ * The lamp stays on, so the visitor's own guest can be seen walking in underneath.
+ */
+function Trail({ stops, reached, meta, hot, onHot }: { stops: Stop[]; reached: number; meta: Meta; hot: FixtureKey | null; onHot: (k: FixtureKey | null) => void }) {
+  const [W, H] = meta.size;
+  const at = (k: string) => meta.anchors[k]!;
+  const playing = reached < stops.length;
+  return (
+    <>
+      <svg className={s.trail} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+        {stops.slice(1).map((stop, i) => {
+          const [x0, y0] = at(stops[i]!.key), [x1, y1] = at(stop.key);
+          // each leg bows upward a little, like a thread pinned at both ends
+          const d = `M${x0} ${y0} Q${(x0 + x1) / 2} ${Math.min(y0, y1) - 60} ${x1} ${y1}`;
+          return (
+            <g key={stop.key} data-on={i + 1 < reached ? "" : undefined} data-modelled={stop.ms === null ? "" : undefined}>
+              <path d={d} pathLength={1} className={s.trailUnder} />
+              <path d={d} pathLength={1} className={s.trailLine} />
+            </g>
+          );
+        })}
+      </svg>
+      {stops.map((stop, i) => {
+        const [x, y] = at(stop.key);
+        const on = i < reached;
+        const lit = playing ? i === reached - 1 : hot === stop.key;
+        return (
+          <span
+            key={stop.key}
+            className={`${s.bead} ${s.stop}`}
+            data-stop={stop.key}
+            data-on={on ? "" : undefined}
+            data-hot={lit ? "" : undefined}
+            data-edge={x / W > 0.72 ? "end" : undefined}
+            style={{ left: pct(x, W), top: pct(y, H) }}
+            onPointerEnter={() => onHot(stop.key)}
+            onPointerLeave={() => onHot(null)}
+            aria-hidden="true"
+          >
+            <span className={s.beadN}>{i + 1}</span>
+            <span className={s.tip}>
+              <b>{stop.did}</b>
+              <i>{stop.ms === null ? "modelled, not measured" : formatMs(stop.ms)}</i>
+            </span>
+          </span>
+        );
+      })}
+    </>
   );
 }
 

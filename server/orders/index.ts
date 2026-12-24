@@ -8,4 +8,4 @@ export { STEPS, type Span, type Step } from "./spans";
 export { findOrder, listFootfall, placedBy, type Footfall } from "./repository";
 export { getMenu, getPulse, type Pulse } from "./storefront";
 export { clientIp, visitorHashOf } from "./visitor";
-export { expectedWait } from "./wait";
+export { expectedWait, loadNow as timeRail } from "./wait";

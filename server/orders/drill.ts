@@ -7,7 +7,7 @@
 import { and, count, eq, gte, like, lt, sql } from "drizzle-orm";
 import type { Db } from "@/server/platform/db/client";
 import { orders } from "@/server/platform/db/schema";
-import { placeVisitorOrder, type PlaceResult } from "./place";
+import { LIMITS, placeVisitorOrder, type PlaceResult } from "./place";
 import { OPENED } from "./repository";
 
 export const DRILLS = ["twice", "rush", "penny"] as const;
@@ -32,8 +32,12 @@ export interface DrillReport {
   answers: { ok: boolean; what: string; times: number }[];
   /** orders in Postgres afterwards, counted by a query rather than from the answers */
   stored: number;
+  /** the most that may be stored if the rule holds; more, and the drill got through */
+  allowed: number;
   ms: number;
 }
+
+const ALLOWED: Record<DrillKind, number> = { twice: 1, rush: LIMITS.perVisitor, penny: 0 };
 
 const TAG = "drill-";
 /** drill-<when, 13 digits>-<who, 16>-<which>: what the sweep and the limit read back out. */
@@ -86,5 +90,5 @@ export async function runDrill(db: Db, kind: DrillKind, { visitor, at = Date.now
     else answers.push({ ...a, times: 1 });
   }
   answers.sort((a, b) => Number(b.ok) - Number(a.ok) || a.what.localeCompare(b.what));
-  return { kind, sent, times, answers, stored: row?.n ?? 0, ms };
+  return { kind, sent, times, answers, stored: row?.n ?? 0, allowed: ALLOWED[kind], ms };
 }

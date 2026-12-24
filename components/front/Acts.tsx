@@ -27,6 +27,9 @@ export function Acts({
   onHot,
   card,
   proof,
+  xray,
+  onXray,
+  xrayPanel,
 }: {
   act: number;
   wide: boolean;
@@ -42,6 +45,10 @@ export function Acts({
   card: ReactNode;
   /** the résumé claims, and how many of them run: the same count the résumé page gives */
   proof: { running: number; total: number };
+  /** the X-ray view: on or off, and on a narrow screen its list, which sits in the act */
+  xray: boolean;
+  onXray: (on: boolean) => void;
+  xrayPanel: ReactNode;
 }) {
   // the parts not running yet, marked in the list (they have no bead on the model)
   const coming = FIXTURES.filter((f) => claims[f.key]?.status === "coming").length;
@@ -68,20 +75,24 @@ export function Acts({
           2,
           <>
             <div className={s.actHead}>
-              <p className={`cond ${s.actKicker}`}>Every fixture is a working part</p>
+              <p className={`cond ${s.actKicker}`}>How it&rsquo;s built</p>
               <h2 className={`block shade ${s.actTitle}`}>
-                Résumé, running <span className="script">the lamp off, the parts lit</span>
+                Résumé, running <span className="script">each bead is a working part</span>
               </h2>
               <p className={s.actLede}>
                 <b>{proof.running} of {proof.total}</b> résumé claims are running, across the {FIXTURES.length} parts of the shop.
-                Point at a part to find it on the model; pick one for its proof.
+                Pick a part to see what it does and its proof.
               </p>
+              <button type="button" role="switch" aria-checked={xray} className={s.xraySwitch} onClick={() => onXray(!xray)}>
+                <span className={s.xrayKnob} aria-hidden="true" />
+                X-ray: show the code
+              </button>
               <p className={`cond ${s.actLinks}`}>
                 <Link href="/office">See the proof &rarr;</Link>
                 <Link href="/docs">Read the API</Link>
               </p>
             </div>
-            <div className={s.groups}>
+            <div className={s.groups} data-xray={xray ? "" : undefined}>
               {GROUPS.map((g) => (
                 <div key={g.title} className={s.group}>
                   <h3 className="cond">{g.title}</h3>
@@ -118,10 +129,11 @@ export function Acts({
               ))}
               {coming > 0 && (
                 <p className={s.comingNote}>
-                  <span className={s.n} data-coming="" aria-hidden="true" /> dashed: still on the way, so not on the model yet
+                  <span className={s.n} data-coming="" aria-hidden="true" /> dashed: not built yet, so not on the model
                 </p>
               )}
             </div>
+            {xrayPanel}
           </>,
         )}
         {card && <div className={s.cardDock}>{card}</div>}

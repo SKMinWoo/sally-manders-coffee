@@ -44,8 +44,8 @@ test("the model: no beads in the first two acts, one per running part in the thi
   // wide, the tab brings the act; on a phone the acts are sections under the stuck model
   if (isMobile) await page.locator('[data-act="2"]').scrollIntoViewIfNeeded();
   else await page.getByRole("navigation", { name: "The shop in three parts" }).getByRole("button", { name: /Résumé, running/ }).click();
-  // every part runs, so every part has its bead (a part still coming would show only its dashed line in the list)
-  await expect(model.locator("button[data-key]")).toHaveCount(13);
+  // ten of the thirteen parts run; the three still coming have only their dashed lines in the list
+  await expect(model.locator("button[data-key]")).toHaveCount(10);
   // a first visit lifts the roof (a beat, then 1.6s), and the beads take no pointer until it's off
   await expect(model.locator('[data-roof="off"]')).toHaveCount(1);
 
@@ -60,7 +60,7 @@ test("the model: no beads in the first two acts, one per running part in the thi
   const [x, y] = [bead.x + bead.width / 2, bead.y + bead.height / 2];
   if (isMobile) await page.touchscreen.tap(x, y);
   else await page.mouse.click(x, y);
-  await expect(model.getByRole("link", { name: "The proof" })).toHaveAttribute("href", "/office#ai-adoption");
+  await expect(model.getByRole("link", { name: "The proof", exact: true })).toHaveAttribute("href", "/office#ai-adoption");
   await expect(model.getByRole("dialog")).toBeVisible();
   if (!isMobile) {
     // wide, the card takes the act's place above the model, so it never covers the set
@@ -71,7 +71,7 @@ test("the model: no beads in the first two acts, one per running part in the thi
     expect(cardBottom).toBeLessThanOrEqual(setTop);
   }
   await page.keyboard.press("Escape");
-  await expect(model.getByRole("link", { name: "The proof" })).toHaveCount(0);
+  await expect(model.getByRole("link", { name: "The proof", exact: true })).toHaveCount(0);
 
   // the clock runs here, so the caption counts the quarter hour (visual.spec.ts covers it stopped)
   await expect(model).toContainText(/\d+ orders? in the last 15 min/);

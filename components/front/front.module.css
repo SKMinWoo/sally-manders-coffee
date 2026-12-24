@@ -33,10 +33,19 @@
   /* the set and what's under it share one width: the column's, or what its height allows less the room
      under it (the caption, or the numbers' charts, which are taller; the set keeps one size across the
      acts, so it never jumps as they change) */
-  .modelCol > * { width: min(100cqw, calc((100cqh - 150px) * 3600 / 2076)); }
+  /* on a wide screen the set doesn't fill the room left of the drawer, so it stands in the middle of it:
+     hard left it left a hole in the page between the model and the card */
+  .modelCol > * {
+    --w: min(100cqw, calc((100cqh - 150px) * 3600 / 2076));
+    --in: max(0px, calc((100cqw - var(--drawer) - var(--w)) / 2));
+    width: var(--w);
+    margin-left: var(--in);
+  }
   /* the render's left fifth is the tree's shadow and the lamp's pool, so the set runs out into the
      page's left margin, and the model itself (from about a fifth across) lines up with the band */
-  .modelCol > .set { width: calc(min(100cqw, (100cqh - 150px) * 3600 / 2076) + var(--gutter)); margin-left: calc(-1 * var(--gutter)); }
+  .modelCol > .set { width: calc(var(--w) + var(--gutter)); margin-left: calc(var(--in) - var(--gutter)); }
+  /* the caption's line may run on past the set, up to the card */
+  .caption { align-content: start; width: max-content; max-width: calc(100cqw - var(--drawer) - var(--in) - 28px); }
   .stage { margin-top: 14px; }
   .narrowCharts { display: none; } /* Room.tsx: the charts' narrow slot, as the server renders it */
   /* the markers the page scrolls past while the model is pinned: the first covers the arrival, the
@@ -197,17 +206,70 @@
   background: var(--cream); border-bottom: 1.5px dashed #1A161340;
 }
 .drawerTitle { font-size: 40px; line-height: 1; color: var(--red); text-shadow: .03em .04em 0 var(--black); outline: none; }
-.drawerClose { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--black); font: 700 24px/1 var(--font-cond), sans-serif; display: grid; place-items: center; }
+.drawerClose { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 2px solid var(--black); font: 700 24px/1 var(--font-cond), sans-serif; display: grid; place-items: center; }
 .drawerClose:hover { background: #1A161312; }
 .drawerLede { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #1A1613B3; }
 .drawer .drawerCheck { padding: 4px 0 0; gap: 14px; }
-.placed { display: grid; gap: 10px; padding: 18px 4px; text-align: center; justify-items: center; }
-.placedKicker { font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); }
-.placedClock { font: 800 64px/1 var(--font-block), sans-serif; font-variation-settings: "opsz" 72; color: var(--red); font-variant-numeric: tabular-nums; }
-.placedNote { font-size: 15px; line-height: 1.45; max-width: 30ch; }
-.placedWays { display: grid; gap: 10px; margin-top: 8px; font: 700 15px/1.2 var(--font-cond), sans-serif; letter-spacing: .08em; text-transform: uppercase; }
-.placedWays a { color: var(--red); text-underline-offset: 4px; }
-.placedWays button { text-decoration: underline; text-underline-offset: 4px; letter-spacing: inherit; text-transform: inherit; }
+.placed { display: grid; gap: 12px; }
+/* the clock beside what it counts to, so the ticket and all five stops show without a scroll */
+.placedHead { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; align-items: center; }
+.placedHead .placedClock { grid-row: 1 / 3; }
+.placedHead .placedKicker { align-self: end; }
+.placedHead .placedNote { align-self: start; }
+.placedKicker { font-size: 14px; color: var(--teal); }
+.placedClock { font: 800 42px/1 var(--font-block), sans-serif; font-variation-settings: "opsz" 72; color: var(--red); font-variant-numeric: tabular-nums; }
+.placedNote { font-size: 13.5px; line-height: 1.35; }
+.placedWays { display: flex; flex-wrap: wrap; gap: 0 16px; font: 700 14px/1.2 var(--font-cond), sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+.placedWays a, .placedWays button { display: inline-flex; align-items: center; min-height: 40px; font: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: underline; text-underline-offset: 4px; color: var(--red); }
+.placedWays button { color: inherit; }
+
+/* the order's stops: each is written in as the trail on the model reaches it */
+.stopsTitle { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; padding-bottom: 5px; border-bottom: 1.5px solid var(--black); }
+.stopsTitle b { font: 800 18px/1 var(--font-block), sans-serif; font-variation-settings: "opsz" 72; letter-spacing: 0; text-transform: none; color: var(--red); font-variant-numeric: tabular-nums; }
+.stops { display: grid; }
+.stops li, .xray li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 0 10px; align-items: start; padding: 7px 2px; border-bottom: 1px dotted #1A161340; }
+.stops li { opacity: .28; transition: opacity .35s ease; }
+.stops li[data-on] { opacity: 1; }
+.stops .n, .xray .n { margin-top: 1px; }
+.stopDid { display: grid; gap: 1px; font-size: 14px; line-height: 1.3; }
+.stopDid a, .xrayPart small { font-size: 12.5px; color: #1A1613B8; }
+.stopDid a { justify-self: start; text-underline-offset: 3px; }
+.stopMs { display: grid; justify-items: end; font: 700 14px/1.3 var(--font-cond), sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stopMs i { font: 500 11.5px/1.25 var(--font-body), sans-serif; font-style: normal; color: #1A1613B8; white-space: normal; text-align: right; max-width: 11em; }
+.stopsNote { font-size: 12.5px; line-height: 1.45; color: #1A1613B8; }
+
+/* ── the X-ray view: the switch in the act, the list beside the model, a file name on each bead ── */
+.xraySwitch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 6px; font: 700 14px/1 var(--font-cond), sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.xrayKnob { position: relative; width: 44px; height: 24px; border: 2px solid var(--black); border-radius: 12px; background: #1A161318; transition: background .2s ease; }
+.xrayKnob::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--black); transition: translate .2s cubic-bezier(.2, .8, .2, 1); }
+.xraySwitch[aria-checked="true"] .xrayKnob { background: var(--mustard); }
+.xraySwitch[aria-checked="true"] .xrayKnob::after { translate: 20px 0; }
+.xrayTitle { font-size: 34px; line-height: 1; color: var(--red); text-shadow: .03em .04em 0 var(--black); }
+.xrayLede { margin: 4px 0 6px; font-size: 14px; line-height: 1.4; }
+.xray li[data-hot] { background: #E9B84A40; }
+.xrayPart { display: grid; gap: 1px; justify-items: start; }
+.xrayPart button, .xrayPart b { font: 600 14px/1.25 var(--font-cond), sans-serif; letter-spacing: .06em; text-transform: uppercase; text-align: left; }
+.xrayPart button:hover { color: var(--red); }
+.xray li[data-coming] { color: #1A1613A8; }
+.xray .stopsNote { margin-top: 8px; }
+.xrayDock {
+  grid-area: 2 / 1;
+  justify-self: end;
+  align-self: stretch;
+  z-index: 4;
+  min-height: 0;
+  width: var(--drawer);
+  margin: 14px 0 6px;
+  padding: 16px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--cream);
+  border: 2px solid var(--black);
+  border-radius: 10px;
+  box-shadow: 5px 6px 0 var(--black);
+  animation: xray-in .3s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes xray-in { from { opacity: 0; translate: 16px 0; } }
 
 /* ── the contents: 01 The shop / 02 The numbers / 03 Résumé, running ── */
 .tabs { display: grid; align-content: center; gap: 2px; padding-right: 16px; border-right: 1.5px solid #1A161330; }
@@ -270,7 +332,7 @@
 .group button[data-hot], .group button[aria-pressed="true"] { background: #E9B84A40; }
 .group button[aria-pressed="true"] .partName { color: var(--red); }
 .n { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 34% 28%, #FFFBF0, #F3E7CC 48%, #D9C7A2); box-shadow: 0 0 0 1.5px #B8955A, 0 0 0 2.5px #1A161399; font: 900 11px/1 var(--font-block), sans-serif; }
-.partName { font: 600 13.5px/1.15 var(--font-cond), sans-serif; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.partName { font: 600 13.5px/1.15 var(--font-cond), sans-serif; letter-spacing: .05em; text-transform: uppercase; }
 /* a part not running yet: its bead is drawn in a dashed rim, here and on the model, and one note says so */
 /* the same painted bead and full-ink name as the rest (a greyed name read as disabled), its brass rim
    swapped for a dashed ink one */
@@ -298,9 +360,7 @@
   mask-composite: intersect;
 }
 /* "Résumé, running" turns the lamp off for real: a render with only the set's own bulbs lit fades in */
-/* its shadow side is lifted a little (a still filter, never animated), so the lamp-off wall reads as
-   dark wood rather than a black patch on the cream and its beads stay readable */
-.dark { position: absolute; inset: 0; filter: contrast(.86) brightness(1.08); }
+.dark { position: absolute; inset: 0; }
 /* Everything lit by the lamp goes with it: lampOff is what's only there with the lamp off (the dark
    frame, the figures' lamp-off sprites and their floor shadows, the occluders cut from the dark
    frame), lampOn what's only there with it on (the lit frame and sprites, the pool on the page). The
@@ -313,7 +373,14 @@
 .beauty, .lampOn, .stage::before { transition: opacity .4s ease; }
 .built .beauty, .built .lampOn, .built .stage::before { opacity: 0; transition-delay: .4s; }
 /* the visitor's own guest: a brass ring on the floor round its feet (in figure units, 1 = 1.6 m) */
-.mineRing { fill: none; stroke: #C2A06A; stroke-width: .022; }
+.mineRing { fill: none; stroke: var(--mustard); stroke-width: .034; }
+/* and its flag, over everything, so it can be picked out of a queue at any size: drawn in the render's
+   pixels (about 3600 across), and larger on a phone, where the whole model is a tenth of that */
+.yours { visibility: hidden; }
+.yours[data-on] { visibility: visible; }
+.yoursFlag path { fill: var(--mustard); stroke: var(--black); stroke-width: 5; stroke-linejoin: round; }
+.yoursFlag text { font: 900 40px/1 var(--font-block), sans-serif; font-variation-settings: "opsz" 72; letter-spacing: .04em; text-transform: uppercase; fill: var(--black); }
+@media (max-width: 1000px) { .yoursFlag { transform: scale(2); } }
 
 .lens, .film { position: relative; }
 
@@ -486,6 +553,39 @@
 .bead[data-key="till"] { translate: calc(-50% + 12px) calc(-50% - 1.4cqw); }
 .bead[data-key="rail"] { translate: calc(-50% - 6px) calc(-50% - 8px); }
 .bead[data-key="machine"] { translate: calc(-50% + 8px) calc(-50% + 8px); }
+/* the X-ray's names: a paper tag beside each bead, each on the side where it has room (the parts are
+   where the render puts them, so the sides are chosen by hand); narrow, the list alone carries them */
+.tag {
+  position: absolute;
+  left: calc(100% - 3px);
+  top: 50%;
+  translate: 0 -50%;
+  padding: 3px 7px 2px;
+  border-radius: 2px;
+  background: var(--check);
+  color: var(--check-ink);
+  box-shadow: 0 0 0 1px #1A161355, 0 5px 9px -5px #000A;
+  font: 600 12px/1.2 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  white-space: nowrap;
+  animation: bead-in .3s ease both;
+}
+.bead:is([data-key="scanner"], [data-key="cabinet"], [data-key="desk"]) .tag { left: auto; right: calc(100% - 3px); }
+.bead[data-key="till"] .tag { left: 50%; top: calc(100% - 3px); translate: -50% 0; }
+.bead:is([data-key="pantry"], [data-key="certificate"]) .tag { left: 50%; top: auto; bottom: calc(100% - 3px); translate: -50% 0; }
+[data-xray] .tip { display: none; }
+@media (max-width: 1000px) { .tag { display: none; } }
+
+/* ── the trail: the visitor's order, stop by stop ── */
+.trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.trail path { fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.trail [data-on] path { stroke-dashoffset: 0; transition: stroke-dashoffset .7s cubic-bezier(.45, 0, .2, 1); }
+.trailUnder { stroke: var(--black); stroke-width: 20px; }
+.trailLine { stroke: var(--mustard); stroke-width: 10px; }
+@media (max-width: 1000px) { .trailUnder { stroke-width: 44px; } .trailLine { stroke-width: 22px; } }
+.stop { opacity: 0; animation: none; transition: opacity .25s ease; }
+.stop[data-on] { opacity: 1; transition-delay: .5s; }
+.stop:first-of-type[data-on] { transition-delay: 0s; }
+
 /* the beads label what's inside, so they wait for the roof */
 .stage[data-roof="on"] .bead { opacity: 0; pointer-events: none; }
 
@@ -514,7 +614,7 @@
 .cardFigure b { color: var(--cream); font-weight: 700; }
 .card p.cardLinks { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
 .cardLinks a { color: var(--mustard); text-underline-offset: 3px; }
-.close { position: absolute; top: 6px; right: 8px; width: 28px; height: 28px; font-size: 22px; line-height: 1; color: var(--cream); opacity: .7; }
+.close { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; font-size: 22px; line-height: 1; color: var(--cream); opacity: .7; }
 .close:hover { opacity: 1; }
 
 /* under the model: the time on the model, the last quarter hour, who's waiting, as a ruled line
@@ -606,6 +706,8 @@
 @media (max-width: 1000px) {
   .pin { display: flex; flex-direction: column; padding: 0 var(--gutter) 24px; --stage-w: min((100vw - 2 * var(--gutter)) * 1.04, 38svh * 3600 / 2076); }
   .steps, .tabs { display: none; }
+  /* a size container would hold the picked part's fixed sheet inside it, under the stuck model */
+  .acts { container-type: normal; }
   /* in "The numbers"' own section, two by two under its figures */
   .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin-top: 20px; }
   .modelCol { order: -1; position: sticky; top: 0; z-index: 3; background: var(--cream); margin: 0 calc(-1 * var(--gutter)); padding: 8px var(--gutter) 4px; box-shadow: 0 10px 14px -12px #1A161366; }
@@ -625,6 +727,9 @@
   /* the lamp's scroll timeline: the act comes on as its top passes 63% of the screen (Room.tsx's
      observer line), so the dim runs from 75% to 51% */
   .groups { margin-top: 4px; }
+  /* the X-ray list names every part again, with more to say, so on one column it takes the index's place */
+  .groups[data-xray] { display: none; }
+  .group button { min-height: 40px; }
   /* the stuck model already takes the top half of the screen, so the card is a sheet along the bottom */
   .card { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 10; max-width: 620px; max-height: 50svh; margin: 0 auto; grid-template-columns: minmax(0, 1fr); padding: 16px 18px; }
   /* the order button rides the stuck model's lower right corner, over the set and never over the
@@ -674,7 +779,8 @@
   .roof, .closed, .shade, .front { display: none; }
   .stage[data-roof="on"] .bead { opacity: 1; pointer-events: auto; } /* no roof to wait for */
   .stage::before, .beauty, .dark, .lampOn, .lampOff, .act,.act[data-on], .beadN, .tip, .tabs button, .machineSteam, .orderButton, .drawer, .drawer[data-open], .modelCol, .rest, .rest[data-on], .restOpen { transition: none; }
-  .card, .bead { animation: none; }
+  .card, .bead, .tag, .xrayDock { animation: none; }
+  .stop, .stop[data-on], .trail [data-on] path, .stops li, .xrayKnob, .xrayKnob::after { transition: none; }
   /* the steam stands still: one faint strand where it would rise */
   .wisp { animation: none; opacity: .3; }
   /* the charts change to their new figures in place */

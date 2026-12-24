@@ -53,7 +53,7 @@ export const orders = pgTable("orders", {
   visitorHash: text(),
   /**
    * Visitor orders only: a random key the browser makes for one check and sends with every try at
-   * it, so a double tap or a retried request is one order (docs/decisions/0009). Null on every
+   * it, so a double tap or a retried request is one order (docs/decisions/0010). Null on every
    * simulated order and on visitor orders from before the key; Postgres lets any number be null.
    */
   requestKey: text(),

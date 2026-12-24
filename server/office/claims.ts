@@ -5,7 +5,7 @@
 // is "running" only once its exhibit has shipped and measures something; until then the office
 // says so, rather than showing a figure nobody measured.
 
-import { REPO } from "./facts";
+import { sourceUrl } from "@/lib/site";
 
 export type Role = "Full-Stack Software Engineer" | "Software Development Engineer in Test";
 
@@ -150,7 +150,7 @@ export const CLAIMS: Claim[] = [
     id: "quality-gates",
     role: SDET,
     gm: "Efficiency: Automated AIAG 2D-barcode validation, saving 2+ days of tester time per regression cycle; **regression baselines cut release verification 35%**; ran monthly patch testing for zero-downtime releases.",
-    twin: "Every page is screenshotted whole, on a desktop and a phone, from a server whose clock is stopped so the shop renders the same each run, and compared with the committed picture. A release gate then reads every check, baselines included, and holds the merge to main, which production deploys from, until all of them pass.",
+    twin: "The six main pages are screenshotted whole, on a desktop and a phone, from a server whose clock is stopped so the shop renders the same each run, and compared with the committed picture. A release gate then reads every check, baselines included, and holds the merge to main, which production deploys from, until all of them pass.",
     exhibit: 10,
     status: "running",
     code: [
@@ -177,4 +177,4 @@ export const CLAIMS: Claim[] = [
 export const SITE = `https://sally-manders-coffee.vercel.app${process.env.NEXT_PUBLIC_SHOP_BASE ?? ""}`;
 
 /** A repository path as its file on GitHub; a path starting with "/" is a page of this site. */
-export const codeUrl = (path: string) => (path.startsWith("/") ? `${SITE}${path}` : `https://github.com/${REPO}/blob/main/${path}`);
+export const codeUrl = (path: string) => (path.startsWith("/") ? `${SITE}${path}` : sourceUrl(path));
