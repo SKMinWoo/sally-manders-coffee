@@ -33,10 +33,10 @@
   /* the set and what's under it share one width: the column's, or what its height allows less the room
      under it (the caption, or the numbers' charts, which are taller; the set keeps one size across the
      acts, so it never jumps as they change) */
-  .modelCol > * { width: min(100cqw, calc((100cqh - 150px) * 3600 / 1885)); }
+  .modelCol > * { width: min(100cqw, calc((100cqh - 150px) * 3600 / 2076)); }
   /* the render's left fifth is the tree's shadow and the lamp's pool, so the set runs out into the
      page's left margin, and the model itself (from about a fifth across) lines up with the band */
-  .modelCol > .set { width: calc(min(100cqw, (100cqh - 150px) * 3600 / 1885) + var(--gutter)); margin-left: calc(-1 * var(--gutter)); }
+  .modelCol > .set { width: calc(min(100cqw, (100cqh - 150px) * 3600 / 2076) + var(--gutter)); margin-left: calc(-1 * var(--gutter)); }
   .stage { margin-top: 14px; }
   .narrowCharts { display: none; } /* Room.tsx: the charts' narrow slot, as the server renders it */
   /* the markers the page scrolls past while the model is pinned: the first covers the arrival, the
@@ -414,6 +414,23 @@
 .front.inShade.lifting { animation-name: shade-go; }
 @keyframes shade-come { 0%, 12% { opacity: 0; } 42%, 100% { opacity: 1; } }
 
+/* Leaving for the résumé, the roof comes back down: the same moves the other way, twice as quick, with the lamp on,
+   the guests and the beads put away, and the shade and the front timed to the roof's own clock. */
+.closing { opacity: 0; }
+.front.inShade.closing { opacity: 0; }
+.roof.lowering { animation: lift 1s linear reverse both, lift-look 1s linear reverse both, lift-go 1s linear reverse both; }
+.shade.lowering, .front.inShade.lowering { animation: shade-go .8s linear .2s reverse both; }
+.front.lowering { animation: shade-come .8s linear .2s reverse both; }
+.front.inShade.lowering { animation-name: shade-go; }
+@media (max-width: 1000px) {
+  .roof.lowering { animation-duration: .8s; }
+  .shade.lowering, .front.lowering, .front.inShade.lowering { animation-delay: 0s; }
+}
+.stage:is([data-roof="closing"], [data-roof="lowering"]) { pointer-events: none; }
+.stage:is([data-roof="closing"], [data-roof="lowering"]) :is(.guests, .bead) { opacity: 0; transition: opacity .3s ease; animation: none; }
+.stage:is([data-roof="closing"], [data-roof="lowering"]) :is(.dark, .lampOff) { opacity: 0 !important; }
+.stage:is([data-roof="closing"], [data-roof="lowering"]) :is(.beauty, .lampOn) { opacity: 1 !important; }
+
 /* ── the beads ── */
 /* A painted bead per fixture, cream with an ink numeral in a thin brass rim, like the play set's own
    parts. It never moves or grows: pointing at it only paints it mustard and shows its name in a
@@ -608,12 +625,12 @@
   /* stuck to the top, the model keeps to under half the screen so the acts have room to read. The
      render's left fifth is the tree's shadow and the lamp's pool, so the frame runs a quarter wider than
      the column and is drawn left until the set's own middle (57% across the frame) is the column's */
-  .stage { width: min(124%, 45svh * 3600 / 1885); margin: 6px 0 0 50%; translate: -57.25% 0; }
+  .stage { width: min(124%, 45svh * 3600 / 2076); margin: 6px 0 0 50%; translate: -57.25% 0; }
   /* a picked part's sheet names it, so its bead doesn't also hang a tooltip over the set */
   .bead[aria-pressed="true"]:not(:hover) .tip { opacity: 0; }
   /* a jump to an act (the order page's "see it walk in", a link) lands it under the stuck model, whose
      height is the stage's (its width over the render's ratio) plus the caption */
-  .act { display: grid; gap: 14px; align-content: start; min-height: 46svh; padding: 30px 0 34px; border-top: 1.5px dashed #1A161340; scroll-margin-top: calc(min((100vw - 2 * var(--gutter)) * 1.24, 45svh * 3600 / 1885) * 1885 / 3600 + 68px); }
+  .act { display: grid; gap: 14px; align-content: start; min-height: 46svh; padding: 30px 0 34px; border-top: 1.5px dashed #1A161340; scroll-margin-top: calc(min((100vw - 2 * var(--gutter)) * 1.24, 45svh * 3600 / 2076) * 2076 / 3600 + 68px); }
   .act:first-child { border-top: 0; }
   /* the lamp's scroll timeline: the act comes on as its top passes 63% of the screen (Room.tsx's
      observer line), so the dim runs from 75% to 51% */
@@ -639,7 +656,7 @@
     max-width: 620px;
     margin: 0 auto;
     /* up to the stuck model's foot: its stage (as .stage below sizes it) plus the caption and padding */
-    max-height: calc(100svh - min((100vw - 2 * var(--gutter)) * 1.24, 45svh * 3600 / 1885) * 1885 / 3600 - 68px);
+    max-height: calc(100svh - min((100vw - 2 * var(--gutter)) * 1.24, 45svh * 3600 / 2076) * 2076 / 3600 - 68px);
     border-radius: 12px 12px 0 0;
     border-bottom: 0;
     box-shadow: 0 -6px 0 -2px var(--black), 0 -10px 30px #1A161340;

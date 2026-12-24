@@ -62,7 +62,7 @@ export const FIXTURES: readonly Fixture[] = [
     blurb: "A probe that checks the shop on a schedule and records every answer.",
   },
   {
-    key: "van", title: "The van", tech: "deploys", claim: "aks", figure: 0,
+    key: "van", title: "The truck", tech: "deploys", claim: "aks", figure: 0,
     blurb: "Ships each release: a deploy job, and a Helm chart that Argo CD syncs to a cluster.",
   },
   {
