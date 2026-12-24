@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Sally, SIGN } from "@/components/sally/Sally";
 import { SallyIntro } from "@/components/sally/SallyIntro";
-import { PORTFOLIO } from "@/lib/site";
+import { BackLink } from "./BackLink";
 import { ViewSwitch } from "./ViewSwitch";
 import s from "./Header.module.css";
 
@@ -13,9 +13,9 @@ export function Header() {
   return (
     <header className={s.header}>
       <p className={`cond ${s.back}`}>
-        <a href={PORTFOLIO}>
+        <BackLink>
           <span aria-hidden="true">← </span>Back to the résumé
-        </a>
+        </BackLink>
         <span className={s.backNote}>Sally Mander&rsquo;s is a working demo, built to show how its developer works</span>
       </p>
       <div className={s.bar}>

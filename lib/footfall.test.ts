@@ -120,7 +120,7 @@ test("every route plan() can walk keeps a peg's width clear of every obstacle", 
   assert.ok(checked > 1000, `sampled ${checked} points`);
 });
 
-test("guests come from behind the van: the van's footprint is between the east spawn and the camera", () => {
+test("guests come on from the pavement's east end, behind the truck: its footprint is between them and the camera", () => {
   const van = meta.occluders.items.find((o) => o.id === "van")!;
   assert.ok(van.floor.some((r) => inFront(world, world.walk["street-e"]!, r as [number, number, number, number])));
   const lamp = meta.occluders.items.find((o) => o.id === "lamppost")!;

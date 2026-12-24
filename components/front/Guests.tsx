@@ -119,7 +119,7 @@ export function useFootfall(initial: Order[], asOf: number, frozen: boolean, bas
  * cross-fades the two with the room, front.module.css's lampOn/lampOff), feet at the origin and the
  * 1.6 m mark one unit up, so the frame loop scales it by the projected height where it stands; then
  * copies of whatever stands between it and the camera (cut from the render itself, in both lights),
- * clipped to the figure, so it passes behind the van, the lamp post or the counter exactly as the
+ * clipped to the figure, so it passes behind the truck, the lamp post or the counter exactly as the
  * render would have drawn it.
  *
  * A figure is made once, when its guest (or barista, or cup) first appears, and kept until it leaves:

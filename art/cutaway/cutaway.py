@@ -7,18 +7,23 @@ scaling one picture onto the other.
 
     $B -b -P run.py -- [--passes=beauty,shell,dark] [--samples=128] [--quick] [--el=DEG] [--meta-only]
     $B -b -P run.py -- --close [--keys=clock,door] [--quick]     the fixtures' refocused close-ups
+    $B -b -P run.py -- --turn [--turn-only=0,36,71] [--turn-width=1600] [--samples=96]
+                                                 the camera's turn from the résumé's café to this one's:
+                                                 out/turn/cafe/c###.png and turn.json (see turn_path)
     $B -b -P run.py -- --pegs [--quick]          the guests: a peg per colour, lamp on and off,
                                                  public/cutaway/peg-{colour}-{night,dark}.webp
 
     beauty  roof off, the reading lamp on                public/cutaway/hero-beauty.webp
-    shell   the roof, sign, awning and street front only, the rest held out, so the page lays it
-            on the beauty pass and lifts it away           public/cutaway/hero-shell.webp
+    shell   the roof, sign, awning and street front only, the rooms held out but the street's things
+            (lamp, board, truck, tree) absent, so the page lays it on the beauty pass and lifts it
+            away without holes                             public/cutaway/hero-shell.webp
+    held    the shell with the street's things held out too  out/hero-held.webp
     dark    roof off, the lamp switched off, only the rooms' own lights: "What runs it"
                                                           public/cutaway/hero-dark.webp
     shade   roof on but unseen: what the roof shades (the deck, the van, the rooms through the
             windows), no page shadow (alpha cut below 0.98), so the page holds it under the roof
             and lets it go as the roof clears        public/cutaway/hero-shade.webp (--width=2400)
-    hero-closed.webp is beauty + shade + shell, composed by closed.mjs, so the page's swap from it
+    hero-closed.webp is beauty + shade + held, composed by closed.mjs, so the page's swap from it
     to its layers at the lift changes nothing (it used to be the Study's lamplit frame: every wall
     and shadow shifted as the roof started up).
 
@@ -49,7 +54,7 @@ TOYPY = os.path.join(HERE, "toy.py")
 exec(compile(open(TOYPY, encoding="utf-8").read(), TOYPY, "exec"), globals())
 
 ARGS = dict(a[2:].split("=", 1) for a in ARGV if a.startswith("--") and "=" in a)
-PASSES = ARGS.get("passes", "beauty,shell,dark").split(",")
+PASSES = ARGS.get("passes", "beauty,shell,held,dark").split(",")
 META_ONLY = "--meta-only" in ARGV
 OUT = os.path.join(HERE, "out"); os.makedirs(OUT, exist_ok=True)
 PUB = os.path.join(REPO, "public", "cutaway")
@@ -653,7 +658,7 @@ def write_meta():
 # ── the passes ───────────────────────────────────────────────────────────
 def render(name):
     tag = f"-el{ARGS['el']}" if "el" in ARGS else ""
-    if QUICK or "el" in ARGS:
+    if QUICK or "el" in ARGS or name == "held":      # held is an ingredient (closed.mjs, front.mjs), not a page's picture
         r.filepath = os.path.join(OUT, f"hero-{name}{tag}.webp")
     else:
         os.makedirs(PUB, exist_ok=True); r.filepath = os.path.join(PUB, f"hero-{name}.webp")
@@ -661,16 +666,20 @@ def render(name):
         bpy.ops.render.render(write_still=True)
     log("wrote", r.filepath)
 
+IN_FRONT = ("lamppost", "a-frame", "van", "tree")
 def show(pass_):
-    shell = pass_ == "shell"
+    shell = pass_ in ("shell", "held")
     for ob in BUILT:
         if not alive(ob) or ob.type not in ("MESH", "FONT"):
             continue
-        ob.hide_render = (pass_ not in ("shell", "shade") and ob in SHELL_OBS) or ob in STAFF_OBS
-        ob.is_holdout = shell and ob not in SHELL_OBS   # in front of the shell it still hides it
-        ob.visible_camera = not (pass_ == "shade" and ob in SHELL_OBS)   # shade: casts, unseen
+        ob.hide_render = (pass_ not in ("shell", "held", "shade") and ob in SHELL_OBS) or ob in STAFF_OBS
+        street = group_of(ob) in IN_FRONT
+        ob.is_holdout = shell and ob not in SHELL_OBS and not (pass_ == "shell" and street)
+        # shade: casts, unseen. shell: what stands in the street in front of it is not there, so the roof lifts
+        # without holes; "held" is the same pass with those things held out, which front.mjs takes them from
+        ob.visible_camera = not ((pass_ == "shade" and ob in SHELL_OBS) or (pass_ == "shell" and street))
     # with the lamp off, the walls would "shadow" the whole page from the rooms' own lights
-    CATCHER.hide_render = pass_ in ("shell", "dark")
+    CATCHER.hide_render = pass_ in ("shell", "held", "dark")
 # ── close-ups (--close): each fixture's rectangle, at twice the density, focused on the fixture ──
 # The hero's tilt-shift keeps the middle of the set sharp and lets the back wall and the street go
 # soft; zooming the hero into the clock would only enlarge the blur. Each close-up is the same
@@ -691,7 +700,65 @@ def render_close(k, pass_):
         bpy.ops.render.render(write_still=True)
     log("wrote", r.filepath, "focus", round(cd.dof.focus_distance, 4))
 
-if "--pegs" in ARGV:
+# ── the turn (--turn): the café with its roof on, as the camera swings here from the résumé's ──────
+# The portfolio's home page is a photograph of the same model in a town, from its own side of the street.
+# "Visit the shop" plays the camera's move between the two: this renders the café alone along it, in this
+# page's light, and the portfolio's art/blender/study/shop_turn.py renders the town along the same cameras
+# (turn.json, in full-size metres) and bakes the two into the frames the page plays.
+def turn_path(n):
+    """n cameras from the résumé's café stop to this page's. The eye swings round the café: its bearing,
+    height and distance ease from one to the other, and so does where the café sits in the picture."""
+    pivot = Vector(((PL[0] + PL[1]) / 2, (PL[2] + PL[3]) / 2, 0.0))
+    asp = 2400 / 1300                                # the résumé's frame
+    ang = lambda v: (math.atan2(v.x, v.y), math.asin(v.normalized().z))
+    # the résumé's camera, frame 50 of its orbit: measured in the town, in this model's metres (24 mm tall film)
+    a = dict(eye=Vector((35.1516, 62.135, 17.5999)), fwd=Vector((-0.51453, -0.82988, -0.21577)), h=24 / 105.3226, sx=0.0, sy=0.0,
+             ap=0.1053226 / 2.6 / 0.0108815, focus=0.80179 / 0.0108815)
+    # this page's: the hero's own eye and lens, on the résumé's wider frame, the hero's picture in its middle
+    wide = 36 / cd.lens * TURN_ROOM
+    b = dict(eye=full(cam.location), fwd=cam.matrix_world.to_quaternion() @ Vector((0, 0, -1)), h=wide / asp,
+             sx=cd.shift_x * 36 / cd.lens, sy=cd.shift_y * 36 / cd.lens,
+             ap=cd.lens / 1000 / cd.dof.aperture_fstop / S, focus=cd.dof.focus_distance / S)
+    for c in (a, b):
+        out = c["eye"] - pivot
+        c["az"], c["el"] = ang(out); c["r"] = out.length
+        fz, fe = ang(-c["fwd"]); c["daz"], c["del"] = fz - c["az"], fe - c["el"]     # aimed this far off the café's middle
+    rows = []
+    for i in range(n):
+        t = i / (n - 1); t = t * t * t * (t * (t * 6 - 15) + 10)
+        f = lambda k: a[k] + (b[k] - a[k]) * t
+        g = lambda k: a[k] * (b[k] / a[k]) ** t       # sizes and distances go by ratio, so the café grows evenly
+        way = lambda z, e: Vector((math.sin(z) * math.cos(e), math.cos(z) * math.cos(e), math.sin(e)))
+        eye = pivot + way(f("az"), f("el")) * g("r")
+        fwd = -way(f("az") + f("daz"), f("el") + f("del"))
+        h = g("h")
+        rows.append({"eye": [round(v, 5) for v in eye], "fwd": [round(v, 7) for v in fwd], "h": round(h, 7),
+                     "shift": [round(f("sx") / h, 6), round(f("sy") / h, 6)], "ap": round(g("ap"), 5), "focus": round(g("focus"), 4)})
+    return rows
+TURN_FADE = [0.34, 0.86]                             # the stretch of the turn over which the town gives way to the page
+TURN_ROOM = 1.12                                     # the last frame is this much wider than the hero's picture
+
+if "--turn" in ARGV:
+    n = int(ARGS.get("turn-frames", 72)); rows = turn_path(n)
+    hw = 1 / TURN_ROOM; hh = hw * (2400 / 1300) * H_ / W_
+    json.dump({"frames": rows, "size": [2400, 1300], "fade": TURN_FADE, "hero": [round((1 - hw) / 2, 6), round((1 - hh) / 2, 6), round(hw, 6), round(hh, 6)]},
+              open(os.path.join(HERE, "turn.json"), "w"), indent=1)
+    od = os.path.join(OUT, "turn", "cafe"); os.makedirs(od, exist_ok=True)
+    show("beauty"); light("night")
+    for ob in SHELL_OBS:
+        if alive(ob): ob.hide_render = False
+    tw = int(ARGS.get("turn-width", 1600)); r.resolution_x, r.resolution_y = tw, round(tw * 1300 / 2400)
+    cd.sensor_fit = "VERTICAL"; cd.sensor_height = 24
+    r.image_settings.file_format = "PNG"; r.image_settings.compression = 15
+    only = [int(v) for v in ARGS["turn-only"].split(",")] if "turn-only" in ARGS else range(n)
+    for i in only:
+        c = rows[i]
+        cam.location = w(c["eye"]); cam.rotation_euler = Vector(c["fwd"]).to_track_quat("-Z", "Y").to_euler()
+        cd.lens = 24 / c["h"]; cd.shift_x, cd.shift_y = c["shift"]
+        cd.dof.focus_distance = c["focus"] * S; cd.dof.aperture_fstop = cd.lens / 1000 / (c["ap"] * S)
+        r.filepath = os.path.join(od, f"c{i:03d}.png")
+        bpy.ops.render.render(write_still=True); log("wrote", r.filepath)
+elif "--pegs" in ARGV:
     render_pegs()
     write_meta()
 elif "--close" in ARGV:

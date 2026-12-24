@@ -67,10 +67,15 @@ SIGN = principled("sign", "#F5EAD0", 0.5)[0]
 STRIPE = stripes()
 GREEN_GLASS = emissive("banker-glass", "#2F7A4E", 1.2)
 PAPER = principled("paper", "#F3EBDA", 0.8)[0]
-VAN = principled("van-paint", "#1F9E98", 0.35, coat=0.6)[0]
-VAN_BAND = principled("van-band", "#F5EAD0", 0.4, coat=0.5)[0]
+# the résumé's own colours, so not in TOY below; the teal is a step deeper and bluer than the town's #4C7D74, because
+# this page's lamp is closer and warmer: side by side the two photographs now read as one paint
+VAN = principled("van-paint", "#244C4B", 0.25, coat=0.4)[0]
+VAN_BAND = principled("van-band", "#E8D9BD", 0.3, coat=0.4)[0]
+VAN_CHROME = principled("van-chrome", "#C8C6C2", 0.12, metal=1.0)[0]
+VAN_PIPE = principled("van-pipe", "#2A2624", 0.45)[0]
+VAN_LAMP = emissive("van-lamp", "#FFE3B0", 1.6)
 TYRE = principled("tyre", "#161412", 0.85)[0]
-DARK_GLASS = principled("van-glass", "#22302F", 0.05, metal=0.2)[0]
+DARK_GLASS = principled("van-glass", "#10151A", 0.04)[0]
 SCAN_RED = emissive("scan-red", "#FF3B22", 4.0)
 CAB_STEEL = principled("cabinet", "#2C6F69", 0.5, metal=0.2)[0]
 ALLEY = principled("alley", "#9E9284", 0.9)[0]
@@ -278,25 +283,44 @@ clock(CLOCK)
 area("office-wash", (WASH[0], WASH[1], CEIL - 0.05), (WASH[0], WASH[1], FLOOR), 2.6, 70, colour=(1.0, 0.88, 0.72))
 
 # ── the van: deploys ─────────────────────────────────────────────────────
-def van(cx, cy, s=1.0):
-    """A rounded little delivery van, teal with a cream band, parked along the kerb cab-west.
-    s scales it. Returns its centre."""
-    L_, W_, Hh = 3.0 * s, 1.55 * s, 1.75 * s
-    def b(nm, a0, a1, w0, w1, z0, z1, mat, bev=0.0):
-        a0, a1 = -a1, -a0
-        return box(nm, cx + a0, cx + a1, cy + w0, cy + w1, z0, z1, mat, bevel=bev)
-    z = FLOOR + 0.3 * s
-    b("van-body", -L_ / 2, L_ / 2 - 0.55 * s, -W_ / 2, W_ / 2, z, z + Hh - 0.3 * s, VAN, 0.18 * s)
-    b("van-cab", L_ / 2 - 0.75 * s, L_ / 2, -W_ / 2 + 0.02 * s, W_ / 2 - 0.02 * s, z, z + Hh - 0.55 * s, VAN, 0.2 * s)
-    b("van-band", -L_ / 2 - 0.004, L_ / 2 - 0.5 * s, -W_ / 2 - 0.004, W_ / 2 + 0.004, z + 0.55 * s, z + 0.78 * s, VAN_BAND)
-    b("van-screen", L_ / 2 - 0.62 * s, L_ / 2 - 0.2 * s, -W_ / 2 + 0.06 * s, W_ / 2 - 0.06 * s, z + Hh - 0.9 * s, z + Hh - 0.6 * s, DARK_GLASS, 0.05 * s)
-    b("van-door-seam", -L_ / 2 - 0.006, -L_ / 2 + 0.01, -0.006, 0.006, z + 0.1 * s, z + Hh - 0.42 * s, TYRE)
-    for a in (-L_ / 2 + 0.6 * s, L_ / 2 - 0.55 * s):
-        for wv in (-W_ / 2 + 0.05 * s, W_ / 2 - 0.05 * s):
-            bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.3 * s, depth=0.2 * s, location=(cx - a, cy + wv, z), rotation=(math.radians(90), 0, 0))
+# The résumé's own truck (alex-kim-portfolio art/town/model.py `van`, part for part), standing where it
+# stands there: on the road in front of the café, cab toward the door. Its size and place are the town's
+# (street_motion.py TRUCK), measured in this model's metres, so the camera can turn from one page's café to
+# the other's with nothing in the picture changing. If the town's truck moves, measure and move this one too.
+TRUCK_AT, TRUCK_S = (6.366, 4.087), 1.838          # full-size metres; metres to one of the town's units
+def van(cx, cy, s):
+    """A box delivery van, teal with a cream band, cab toward -x, a tailpipe under its rear. Returns the
+    middle of its near side's top edge, where its pin sits."""
+    z0 = FLOOR - T - 0.3                           # the road: the foot of the plinth, which is the ground here
+    def b(nm, x, y, z, w, h, d, mat, r):           # the town's box: centre x, base y, centre z; width, height, depth
+        ob = box(nm, cx - (x + w / 2) * s, cx - (x - w / 2) * s, cy - (z + d / 2) * s, cy - (z - d / 2) * s,
+                 z0 + y * s, z0 + (y + h) * s, mat, bevel=r * s)
+        md = ob.modifiers["b"]; md.segments = 8; md.harden_normals = True     # turned smooth, like the town's
+        for f in ob.data.polygons: f.use_smooth = True
+        return ob
+    b("van-body", 0.0, 0.14, 0, 1.9, 0.86, 0.86, VAN, 0.13)
+    b("van-cab", 1.08, 0.14, 0, 0.5, 0.58, 0.84, VAN, 0.12)
+    b("van-screen", 1.12, 0.52, 0, 0.36, 0.2, 0.8, DARK_GLASS, 0.06)
+    b("van-band", 0.0, 0.5, 0, 1.92, 0.08, 0.88, VAN_BAND, 0.03)
+    b("van-bumper", 1.36, 0.2, 0, 0.05, 0.08, 0.8, VAN_CHROME, 0.02)
+    for z in (-0.3, 0.3):
+        ball("van-lamp", 0.05 * s, (cx - 1.34 * s, cy - z * s, z0 + 0.42 * s), VAN_LAMP)
+    rod("van-tailpipe", 0.03 * s, (cx + 0.83 * s, cy - 0.3 * s, z0 + 0.1 * s), (cx + 0.97 * s, cy - 0.3 * s, z0 + 0.1 * s), VAN_PIPE)
+    for x in (-0.6, 0.95):
+        for z in (-0.43, 0.43):
+            at = (cx - x * s, cy - z * s, z0 + 0.155 * s)
+            bpy.ops.mesh.primitive_torus_add(location=at, rotation=(math.radians(90), 0, 0), major_segments=64, minor_segments=24,
+                                             major_radius=0.1 * s, minor_radius=0.055 * s)
             t = bpy.context.object; t.name = "van-tyre"; t.data.materials.append(TYRE); bpy.ops.object.shade_smooth()
-    return (cx, cy, z + Hh / 2)
-VANP = van((OX0 + OX1) / 2, PY1 - 0.15 - 0.62, s=0.75)   # at the kerb in front of the office
+            hub = at[1] - math.copysign(0.02 * s, z)
+            rod("van-hub", 0.07 * s, (at[0], hub - 0.015 * s, at[2]), (at[0], hub + 0.015 * s, at[2]), VAN_CHROME)
+    return (cx, cy, z0 + 1.0 * s)
+VANP = van(*TRUCK_AT, TRUCK_S)
+
+# the café door's own steel round its pane, as on the résumé's model (town.py door-leaf-frame): it lifts with the front
+_dx0, _dx1, _dz0, _dz1 = MULLS[0] + F / 2, MULLS[1] - F / 2, FLOOR + 0.06, DOOR[2] - F
+for x0, x1, z0, z1 in ((_dx0, _dx0 + 0.05, _dz0, _dz1), (_dx1 - 0.05, _dx1, _dz0, _dz1), (_dx0, _dx1, _dz0, _dz0 + 0.07), (_dx0, _dx1, _dz1 - 0.07, _dz1)):
+    box("door-leaf", x0, x1, GY - 0.02, GY + 0.02, z0, z1, STEEL)
 
 # the till's scanner, and the ticket rail on the back bar
 box("scanner", 0.98, 1.12, -2.42, -2.3, 0.0, 0.07, STEEL, bevel=0.01)
@@ -404,10 +428,10 @@ ANCH = {
     "van": VANP,
 }
 # where a guest stands: a foot on the floor, a head 1.6 m up (the page scales its figures by these)
-LANE = GLASS + 0.4                       # the sidewalk's walking line, clear of the van's tyres and the board
+LANE = GLASS + 0.4                       # the sidewalk's walking line, clear of the board
 WALK = {
-    # guests step out from behind the van in the east, and from the open pavement past the lamp post
-    "street-w": (XW + 0.05, LANE), "street-e": (VANP[0] + 0.25, LANE),
+    # guests come along the pavement from either end: past the lamp post in the west, past the office in the east
+    "street-w": (XW + 0.05, LANE), "street-e": (ALLEY_E - 0.2, LANE),
     "door-out": (-2.9, LANE), "door-in": (-2.9, GLASS - 0.35),
     "aisle": (-1.75, -0.75), "till": (0.55, CY1 + 0.42),
     # where a cup is handed over, at the counter's west end by the machine
@@ -564,7 +588,7 @@ for L in INTERIOR:
         L.data.energy *= 0.6
 BUILT = [ob for ob in bpy.data.objects]
 # the café's glazed door and sidelights are part of the street front, so they lift off with it
-DOORWAY_PARTS = {"pane-side-l", "pane-door", "pane-side-r", "jamb-l", "jamb-r", "mullion", "transom", "head",
+DOORWAY_PARTS = {"pane-side-l", "pane-door", "door-leaf", "pane-side-r", "jamb-l", "jamb-r", "mullion", "transom", "head",
                  "bottom-rail", "pull", "pull-post", "door-sign"}
 SHELL_OBS = [ob for ob in BUILT if ob.name.startswith("shell-") or ob.name.split(".")[0] in DOORWAY_PARTS]
 
@@ -642,8 +666,8 @@ TOY = {
     # paint, in the play set's six colours and their near neighbours
     "floor": checker("#E9DDC2", "#CDB993", 1 / 0.6), "top": paint("#EFE6D2", 0.4, 0.3), "pot": paint(CREAM_P),
     "plaster": paint("#E3D3B4"), "office-wall": paint(CREAM_P), "shell": paint(CREAM_P), "sign": paint("#F2E8D2"),
-    "teal": paint("#2C6B67"), "teal-paint": paint("#2C6B67"), "cabinet": paint("#2C6B67"), "van-paint": paint("#2C6B67", 0.4, 0.4),
-    "mustard": paint("#C8952F"), "label-red": paint("#A3352B"), "brick": paint("#5E211F"), "van-band": paint(CREAM_P, 0.4, 0.4),
+    "teal": paint("#2C6B67"), "teal-paint": paint("#2C6B67"), "cabinet": paint("#2C6B67"),
+    "mustard": paint("#C8952F"), "label-red": paint("#A3352B"), "brick": paint("#5E211F"),
     "steel": paint("#26324A"), "roof-deck": paint("#2F3B52", 0.55, 0.25), "dark": paint("#1F1A16", 0.8), "board": paint("#24282A", 0.8), "mat": paint("#24282A", 0.8),
     "slate": paint("#24282A", 0.85, 0.0), "stoneware": paint("#F4F0E8", 0.15, 0.6), "kraft": paint("#B48A5C", 0.75),
     "sack": paint("#B39A72", 0.9, 0.0), "soil": paint("#2A1E15", 1.0, 0.0),
@@ -661,7 +685,7 @@ for ob in BUILT:
 # softer, rounder edges: a toymaker sands every corner. Boxes without a bevel get one in
 # proportion to their thinnest side; the ones that had one get it at least doubled.
 for ob in BUILT:
-    if ob.type != "MESH" or ob.name.startswith(("bulb", "van-tyre", "clock", "lamp-ball", "crown")):
+    if ob.type != "MESH" or ob.name.startswith(("bulb", "van-", "clock", "lamp-ball", "crown")):
         continue
     bev = next((md for md in ob.modifiers if md.type == "BEVEL"), None)
     thin = min(ob.dimensions) if min(ob.dimensions) > 0 else 0.0
