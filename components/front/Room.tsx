@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Order } from "@/lib/footfall";
 import beauty from "@/public/cutaway/hero-beauty.webp";
 import dark from "@/public/cutaway/hero-dark.webp";
@@ -13,10 +13,12 @@ import { Acts, ACTS } from "./Acts";
 import cutaway from "./cutaway.json";
 import { FIXTURES, type FixtureKey } from "./fixtures";
 import { Charts } from "./Charts";
-import { GuestCaption, RailCount, useFootfall, type PlacedHere } from "./Guests";
+import { GuestCaption, RailCount, useFootfall, useReducedMotion } from "./Guests";
+import { HOLD_MS, stopsOf, type Followed } from "./journey";
 import { Card, Model, type FixtureClaim, type Meta } from "./Model";
 import { OrderDrawer, OrderRest, type OrderMenu } from "./OrderDrawer";
 import type { NumbersData } from "./useLive";
+import { XRay } from "./XRay";
 import s from "./front.module.css";
 
 const meta = cutaway as unknown as Meta;
@@ -26,12 +28,12 @@ const WIDE = "(min-width: 1001px)";
 
 /**
  * The home page's first part: the model, and the shop told in three acts beside it (the shop, the
- * numbers it keeps, how it's built). On a wide screen the model pins while three markers scroll
+ * numbers it keeps, the résumé running in it). On a wide screen the model pins while three markers scroll
  * past behind it, and whichever marker crosses the middle of the screen is the act on show; it lets
  * go where Today's board begins. Narrower, the model sticks to the top and the acts scroll under it
- * as ordinary sections. Either way the act switches and scrollY is never read; the one thing that
- * follows the scroll is the reading lamp dimming into "How it's built", and that is a CSS view
- * timeline on the compositor (front.module.css's lamp-on/lamp-off), not script.
+ * as ordinary sections. Either way the act switches and scrollY is never read; the reading lamp
+ * goes off with "Résumé, running" as a short timed change (front.module.css), never scrubbed by the
+ * scroll, so no stopping point leaves both scenes half there.
  */
 export function Room({
   lift,
@@ -45,6 +47,8 @@ export function Room({
   numbers,
   figures,
   order,
+  proof,
+  replay,
 }: {
   lift: boolean;
   initial: Order[];
@@ -61,6 +65,10 @@ export function Room({
   figures: NumbersData;
   /** the board and the waits, for the order drawer beside the model */
   order: OrderMenu;
+  /** the résumé claims, and how many run */
+  proof: { running: number; total: number };
+  /** while the street is quiet: the busier quarter hour being replayed, already among `initial` */
+  replay?: { from: number; until: number };
 }) {
   const [act, setAct] = useState(0);
   const [wide, setWide] = useState(false);
@@ -76,8 +84,11 @@ export function Room({
   // to whichever did. After the commit, not in the handler: the card is still hidden until it re-renders
   const opener = useRef<HTMLElement | null>(null);
   const wasOpen = useRef(false);
+  // the X-ray view belongs to "Résumé, running", and leaves with it
+  const [xray, setXray] = useState(false);
   const openOrder = useCallback((el: HTMLElement) => {
     opener.current = el;
+    setXray(false);
     setOrdering(true);
   }, []);
   const closeOrder = useCallback(() => setOrdering(false), []);
@@ -94,10 +105,24 @@ export function Room({
   // window gives the model the column's whole width, and then the card would sit on it)
   const [room, setRoom] = useState(false);
   const { add } = footfall;
+  // Following the order just placed: the trail on the model and the stops in the drawer play together,
+  // one stop every HOLD_MS, and stay lit at the end. With reduced motion they are all there at once.
+  const [following, setFollowing] = useState<Followed | null>(null);
+  const [reached, setReached] = useState(0);
+  const reduced = useReducedMotion();
+  const stops = useMemo(() => (following ? stopsOf(following) : null), [following]);
+  const trail = stops && ordering ? { stops, reached: reduced ? stops.length : reached } : null;
+  useEffect(() => {
+    if (!stops || !ordering || reached >= stops.length) return;
+    const id = setTimeout(() => setReached((n) => n + 1), reached === 0 ? 450 : HOLD_MS);
+    return () => clearTimeout(id);
+  }, [stops, ordering, reached]);
   const placed = useCallback(
-    (o: PlacedHere) => {
+    (o: Followed & { items: number }) => {
       add(o);
       setFresh(Date.now());
+      setReached(0);
+      setFollowing(o);
     },
     [add],
   );
@@ -116,7 +141,9 @@ export function Room({
     // the model sticks to the top here, so a link scrolled under it is gone to the eye though still in
     // the viewport: the line the link must cross is the stuck model's foot, measured once
     const top = document.getElementById("sally-model")?.parentElement?.offsetHeight ?? 0;
-    const io = new IntersectionObserver(([e]) => setShy(e!.isIntersecting), { rootMargin: `-${top}px 0px 0px 0px` });
+    // the last entry, not the first: scroll as the page arrives and two come at once, the older one stale,
+    // which left one visit in five without the token
+    const io = new IntersectionObserver((es) => setShy(es.at(-1)!.isIntersecting), { rootMargin: `-${top}px 0px 0px 0px` });
     io.observe(cta);
     return () => io.disconnect();
   }, [wide]);
@@ -139,7 +166,7 @@ export function Room({
     const fit = () => {
       const stage = col.querySelector<HTMLElement>('[style*="view-transition-name"]');
       const drawer = document.getElementById("order-drawer");
-      if (!ordering || !wide || !stage || !drawer) return (col.style.scale = "");
+      if (!(ordering || xray) || !wide || !stage || !drawer) return (col.style.scale = "");
       // the drawer docks against the pin's right padding (a grid item now, not offset by `right`)
       const pinEl = col.parentElement!;
       const pin = pinEl.getBoundingClientRect();
@@ -153,7 +180,7 @@ export function Room({
     fit();
     addEventListener("resize", fit);
     return () => removeEventListener("resize", fit);
-  }, [ordering, wide]);
+  }, [ordering, xray, wide]);
 
   // Wide, the Order button sits on the model's lower right corner. The model's size comes from the
   // space the band leaves, which CSS can't hand to a sibling, so the stage is measured whenever the
@@ -220,10 +247,11 @@ export function Room({
         if (!inView.size) return;
         const next = Math.max(...inView);
         setAct(next);
-        // leaving "How it's built" puts the beads away, and the card with them
+        // leaving "Résumé, running" puts the beads away, and the card with them
         if (next !== 2) {
           setPicked(null);
           setHot(null);
+          setXray(false);
         }
       },
       { rootMargin: wide ? "-50% 0px -50% 0px" : "-62% 0px -36% 0px" },
@@ -267,6 +295,8 @@ export function Room({
     />
   );
 
+  const xrayPanel = xray && <XRay base={base} claims={claims} hot={hot} onHot={setHot} onPick={setPicked} className={wide ? s.xrayDock : undefined} />;
+
   // one set of charts, kept mounted so its figures survive leaving the act: wide, under the model in
   // the caption's place while "The numbers" is on; narrower, inside that act's own section
   const charts = <Charts initial={figures} footfall={footfall} base={base} active={act === 1} frozen={frozen} fresh={fresh} />;
@@ -289,11 +319,18 @@ export function Room({
             </>
           }
           claims={claims}
+          proof={proof}
           picked={picked}
           onPick={setPicked}
           hot={hot}
           onHot={setHot}
           card={card}
+          xray={xray}
+          onXray={(on) => {
+            setXray(on);
+            if (on) closeOrder();
+          }}
+          xrayPanel={!wide && xrayPanel}
         />
         <div ref={modelCol} className={s.modelCol}>
           {/* the Study's cut-out lands on the model's stage inside (Model.tsx names it "sally"), not on
@@ -316,10 +353,12 @@ export function Room({
               onHot={setHot}
               coming={FIXTURES.filter((f) => claims[f.key]?.status === "coming").map((f) => f.key)}
               footfall={footfall}
+              trail={trail}
+              xray={xray}
             />
           </div>
           <div className={s.below} data-charts={wide && act === 1 ? "" : undefined}>
-            <GuestCaption state={footfall} frozen={frozen} />
+            <GuestCaption state={footfall} frozen={frozen} replay={replay} />
             {wide && charts}
           </div>
         </div>
@@ -330,7 +369,7 @@ export function Room({
           ref={orderButton}
           type="button"
           className={s.orderButton}
-          data-shy={shy && !ordering ? "" : undefined}
+          data-shy={(shy || (!wide && act === 2)) && !ordering ? "" : undefined}
           aria-expanded={ordering}
           aria-controls="order-drawer"
           onClick={(e) => (ordering ? closeOrder() : openOrder(e.currentTarget))}
@@ -339,9 +378,16 @@ export function Room({
           Order
         </button>
         {/* wide, the drawer's closed face rests where it comes out, through the shop and its numbers;
-            "How it's built" dims the lamp and points at the model, so the card stands back for it */}
+            "Résumé, running" dims the lamp and points at the model, so the card stands back for it */}
         <OrderRest order={order} on={wide && room && act < 2 && !ordering} onOpen={openOrder} />
-        <OrderDrawer id="order-drawer" open={ordering} onClose={closeOrder} onPlaced={placed} order={order} />
+        <OrderDrawer id="order-drawer" open={ordering} onClose={closeOrder} onPlaced={placed} order={order}
+          following={following}
+          trail={trail}
+          onHot={setHot}
+          onReplay={() => setReached(0)}
+          onAgain={() => setFollowing(null)}
+        />
+        {wide && xrayPanel}
       </div>
       {/* wide only: what the page scrolls past while the model is pinned, one marker an act */}
       <div className={s.steps} aria-hidden="true">

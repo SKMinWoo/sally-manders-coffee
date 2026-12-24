@@ -1,5 +1,5 @@
 /* The home page's first part: the model, pinned while the shop is told in three acts (the shop, the
-   numbers it keeps, how it's built), and the beads and card of the third. The sign-painter kit is in
+   numbers it keeps, the résumé running in it), and the beads and card of the third. The sign-painter kit is in
    app/globals.css; the acts' own type (kicker, headline, figures) is in app/page.module.css. */
 
 .story { position: relative; overflow-x: clip; /* the lamp's pool spills past the model; clip, unlike hidden, keeps the pin sticky */ }
@@ -33,10 +33,19 @@
   /* the set and what's under it share one width: the column's, or what its height allows less the room
      under it (the caption, or the numbers' charts, which are taller; the set keeps one size across the
      acts, so it never jumps as they change) */
-  .modelCol > * { width: min(100cqw, calc((100cqh - 150px) * 3600 / 2076)); }
+  /* on a wide screen the set doesn't fill the room left of the drawer, so it stands in the middle of it:
+     hard left it left a hole in the page between the model and the card */
+  .modelCol > * {
+    --w: min(100cqw, calc((100cqh - 150px) * 3600 / 2076));
+    --in: max(0px, calc((100cqw - var(--drawer) - var(--w)) / 2));
+    width: var(--w);
+    margin-left: var(--in);
+  }
   /* the render's left fifth is the tree's shadow and the lamp's pool, so the set runs out into the
      page's left margin, and the model itself (from about a fifth across) lines up with the band */
-  .modelCol > .set { width: calc(min(100cqw, (100cqh - 150px) * 3600 / 2076) + var(--gutter)); margin-left: calc(-1 * var(--gutter)); }
+  .modelCol > .set { width: calc(var(--w) + var(--gutter)); margin-left: calc(var(--in) - var(--gutter)); }
+  /* the caption's line may run on past the set, up to the card */
+  .caption { align-content: start; width: max-content; max-width: calc(100cqw - var(--drawer) - var(--in) - 28px); }
   .stage { margin-top: 14px; }
   .narrowCharts { display: none; } /* Room.tsx: the charts' narrow slot, as the server renders it */
   /* the markers the page scrolls past while the model is pinned: the first covers the arrival, the
@@ -46,10 +55,6 @@
   .steps > :nth-child(1) { height: 100svh; }
   .steps > :nth-child(2) { height: 75svh; }
   .steps > :nth-child(3) { height: 130svh; }
-  /* the lamp's scroll timeline: this marker's top crossing the middle of the screen is where "How it's
-     built" comes on (Room.tsx's observer line), so the dim runs from 68% of the screen to 32% */
-  .story { --lamp-range: cover 32vh cover 68vh; }
-  .steps > :nth-child(3) { view-timeline: --built block; }
 
   /* the band: the three parts as a short contents list on the left, the act on show beside it, never
      narrower than three readable columns (a short screen caps the model well under the page's width) */
@@ -76,6 +81,7 @@
     transition: opacity .35s ease, visibility 0s linear .35s;
   }
   .act[data-on] { opacity: 1; visibility: visible; transition: opacity .35s ease .08s, visibility 0s; }
+  .act[data-act="0"] { align-items: center; }
   .act[data-act="2"] { grid-template-columns: minmax(0, .75fr) minmax(0, 1.6fr); }
   /* a picked part's card takes the act's place in the band; the bead it belongs to stays lit */
   .acts[data-card] > .act { opacity: 0; visibility: hidden; transition: none; }
@@ -89,6 +95,8 @@
     left: var(--order-x, calc(100% - var(--gutter) - var(--drawer) - 46px));
     top: var(--order-y, calc(100% - 170px));
   }
+  /* unseen until it's been measured into place, or it shows in the empty column first and hops over */
+  .pin:not([style*="--order-x"]) .orderButton { opacity: 0; }
   /* the drawer docks in the model's row, under the band, so it never covers the act's copy (round 1,
      all four), and slides out over the space beside the model from the right edge */
   .drawer {
@@ -201,19 +209,74 @@
   background: var(--cream); border-bottom: 1.5px dashed #1A161340;
 }
 .drawerTitle { font-size: 40px; line-height: 1; color: var(--red); text-shadow: .03em .04em 0 var(--black); outline: none; }
-.drawerClose { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--black); font: 700 24px/1 var(--font-cond), sans-serif; display: grid; place-items: center; }
+.drawerClose { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 2px solid var(--black); font: 700 24px/1 var(--font-cond), sans-serif; display: grid; place-items: center; }
 .drawerClose:hover { background: #1A161312; }
 .drawerLede { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #1A1613B3; }
 .drawer .drawerCheck { padding: 4px 0 0; gap: 14px; }
-.placed { display: grid; gap: 10px; padding: 18px 4px; text-align: center; justify-items: center; }
-.placedKicker { font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); }
-.placedClock { font: 800 64px/1 var(--font-block), sans-serif; font-variation-settings: "opsz" 72; color: var(--red); font-variant-numeric: tabular-nums; }
-.placedNote { font-size: 15px; line-height: 1.45; max-width: 30ch; }
-.placedWays { display: grid; gap: 10px; margin-top: 8px; font: 700 15px/1.2 var(--font-cond), sans-serif; letter-spacing: .08em; text-transform: uppercase; }
-.placedWays a { color: var(--red); text-underline-offset: 4px; }
-.placedWays button { text-decoration: underline; text-underline-offset: 4px; letter-spacing: inherit; text-transform: inherit; }
+.placed { display: grid; gap: 12px; }
+/* the clock beside what it counts to, so the ticket and all five stops show without a scroll */
+.placedHead { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; align-items: center; }
+.placedHead .placedClock { grid-row: 1 / 3; }
+.placedHead .placedKicker { align-self: end; }
+.placedHead .placedNote { align-self: start; }
+.placedKicker { font-size: 14px; color: var(--teal); }
+.placedClock { font: 800 42px/1 var(--font-block), sans-serif; font-variation-settings: "opsz" 72; color: var(--red); font-variant-numeric: tabular-nums; }
+.placedNote { font-size: 13.5px; line-height: 1.35; }
+.placedWays { display: flex; flex-wrap: wrap; gap: 0 16px; font: 700 14px/1.2 var(--font-cond), sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+.placedWays a, .placedWays button { display: inline-flex; align-items: center; min-height: 40px; font: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: underline; text-underline-offset: 4px; color: var(--red); }
+.placedWays button { color: inherit; }
 
-/* ── the contents: 01 The shop / 02 The numbers / 03 How it's built ── */
+/* the order's stops: each is written in as the trail on the model reaches it */
+.stopsTitle { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; padding-bottom: 5px; border-bottom: 1.5px solid var(--black); }
+.stopsTitle b { font: 800 18px/1 var(--font-block), sans-serif; font-variation-settings: "opsz" 72; letter-spacing: 0; text-transform: none; color: var(--red); font-variant-numeric: tabular-nums; }
+.stops { display: grid; }
+.stops li, .xray li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 0 10px; align-items: start; padding: 7px 2px; border-bottom: 1px dotted #1A161340; }
+.stops li { opacity: .28; transition: opacity .35s ease; }
+.stops li[data-on] { opacity: 1; }
+.stops .n, .xray .n { margin-top: 1px; }
+.stopDid { display: grid; gap: 1px; font-size: 14px; line-height: 1.3; }
+.stopDid a, .xrayPart small { font-size: 12.5px; color: #1A1613B8; }
+.stopDid a { justify-self: start; text-underline-offset: 3px; }
+.stopMs { display: grid; justify-items: end; font: 700 14px/1.3 var(--font-cond), sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stopMs i { font: 500 11.5px/1.25 var(--font-body), sans-serif; font-style: normal; color: #1A1613B8; white-space: normal; text-align: right; max-width: 11em; }
+.stopsNote { font-size: 12.5px; line-height: 1.45; color: #1A1613B8; }
+
+/* ── the X-ray view: the switch in the act, the list beside the model, a file name on each bead ── */
+.xraySwitch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 6px; font: 700 14px/1 var(--font-cond), sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.xrayKnob { position: relative; width: 44px; height: 24px; border: 2px solid var(--black); border-radius: 12px; background: #1A161318; transition: background .2s ease; }
+.xrayKnob::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--black); transition: translate .2s cubic-bezier(.2, .8, .2, 1); }
+.xraySwitch[aria-checked="true"] .xrayKnob { background: var(--mustard); }
+.xraySwitch[aria-checked="true"] .xrayKnob::after { translate: 20px 0; }
+.xrayTitle { font-size: 34px; line-height: 1; color: var(--red); text-shadow: .03em .04em 0 var(--black); }
+.xrayLede { margin: 4px 0 6px; font-size: 14px; line-height: 1.4; }
+.xray li[data-hot] { background: #E9B84A40; }
+.xrayPart { display: grid; gap: 1px; justify-items: start; }
+.xrayPart button, .xrayPart b { font: 600 14px/1.25 var(--font-cond), sans-serif; letter-spacing: .06em; text-transform: uppercase; text-align: left; }
+.xrayPart button:hover { color: var(--red); }
+.xray li[data-coming] { color: #1A1613A8; }
+.xray .stopsNote { margin-top: 8px; }
+.xrayDock {
+  grid-area: 2 / 1;
+  justify-self: end;
+  align-self: stretch;
+  z-index: 4;
+  min-height: 0;
+  width: var(--drawer);
+  margin: 14px 0 6px;
+  padding: 16px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--cream);
+  border: 2px solid var(--black);
+  border-radius: 10px;
+  box-shadow: 5px 6px 0 var(--black);
+  animation: xray-in .3s cubic-bezier(.2, .8, .2, 1);
+}
+/* more of the list below shows as a fade, not a line cut in half */
+.xrayDock::after { content: ""; position: sticky; bottom: -16px; display: block; height: 20px; margin: 0 -18px -16px; background: linear-gradient(#F5EAD000, var(--cream)); pointer-events: none; }
+@keyframes xray-in { from { opacity: 0; translate: 16px 0; } }
+
+/* ── the contents: 01 The shop / 02 The numbers / 03 Résumé, running ── */
 .tabs { display: grid; align-content: center; gap: 2px; padding-right: 16px; border-right: 1.5px solid #1A161330; }
 .tabs button {
   display: flex;
@@ -243,7 +306,7 @@
   .modelCol { align-content: start; }
 }
 
-/* ── act 3: how it's built ── */
+/* ── act 3: the résumé, running ── */
 .actKicker { font-size: 13px; color: var(--red); }
 .actTitle { font-size: clamp(34px, 6vw, 44px); margin-top: 6px; }
 @media (min-width: 1001px) { .actTitle { font-size: clamp(34px, 2.8vw, 48px); } }
@@ -274,7 +337,7 @@
 .group button[data-hot], .group button[aria-pressed="true"] { background: #E9B84A40; }
 .group button[aria-pressed="true"] .partName { color: var(--red); }
 .n { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 34% 28%, #FFFBF0, #F3E7CC 48%, #D9C7A2); box-shadow: 0 0 0 1.5px #B8955A, 0 0 0 2.5px #1A161399; font: 900 11px/1 var(--font-block), sans-serif; }
-.partName { font: 600 13.5px/1.15 var(--font-cond), sans-serif; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.partName { font: 600 13.5px/1.15 var(--font-cond), sans-serif; letter-spacing: .05em; text-transform: uppercase; }
 /* a part not running yet: its bead is drawn in a dashed rim, here and on the model, and one note says so */
 /* the same painted bead and full-ink name as the rest (a greyed name read as disabled), its brass rim
    swapped for a dashed ink one */
@@ -301,34 +364,30 @@
   mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent), linear-gradient(transparent, #000 3%, #000 95%, transparent);
   mask-composite: intersect;
 }
-/* "How it's built" turns the lamp off for real: a render with only the set's own bulbs lit fades in */
-/* its shadow side is lifted a little (a still filter, never animated), so the lamp-off wall reads as
-   dark wood rather than a black patch on the cream and its beads stay readable */
-.dark { position: absolute; inset: 0; filter: contrast(.86) brightness(1.08); }
+/* "Résumé, running" turns the lamp off for real: a render with only the set's own bulbs lit fades in */
+.dark { position: absolute; inset: 0; }
 /* Everything lit by the lamp goes with it: lampOff is what's only there with the lamp off (the dark
    frame, the figures' lamp-off sprites and their floor shadows, the occluders cut from the dark
    frame), lampOn what's only there with it on (the lit frame and sprites, the pool on the page). The
-   lamp-off things come in first and the lamp-on ones let go after (and the other way round on the way
-   out), so the lamp's shadows on the page never show through the dark frame's clear page, and the
-   people change with the room rather than ahead of it. */
-.dark, .lampOff { opacity: 0; transition: opacity .5s ease .3s; }
+   switch is a short timed change, never scrubbed by the scroll (a scroll that stopped mid-way left
+   both scenes half there, people as ghosts). The lamp-off things sit on top, so they come in over a
+   lit room still whole, and only then does the lit room let go; on the way out the lit room comes
+   back whole underneath first. Neither side is ever see-through over the page. */
+.dark, .lampOff { opacity: 0; transition: opacity .4s ease .4s; }
 .built .dark, .built .lampOff { opacity: 1; transition-delay: 0s; }
-.beauty, .lampOn, .stage::before { transition: opacity .5s ease; }
+.beauty, .lampOn, .stage::before { transition: opacity .4s ease; }
 .built .beauty, .built .lampOn, .built .stage::before { opacity: 0; transition-delay: .4s; }
-/* Where the browser can, the lamp follows the scroll instead: it dims across a third of a screen
-   either side of the line where "How it's built" comes on, and comes back the same way, all on the
-   compositor (a view timeline on that act's marker, opacity only; scrollY is never read). */
-@keyframes lamp-off { from { opacity: 0; } 55%, to { opacity: 1; } }
-@keyframes lamp-on { from, 45% { opacity: 1; } to { opacity: 0; } }
-@supports (timeline-scope: --a) and (animation-range: cover 0% cover 100%) {
-  @media (prefers-reduced-motion: no-preference) {
-    .story { timeline-scope: --built; }
-    .dark, .lampOff { transition: none; animation: lamp-off linear both; animation-timeline: --built; animation-range: var(--lamp-range); }
-    .beauty, .lampOn, .stage::before { transition: none; animation: lamp-on linear both; animation-timeline: --built; animation-range: var(--lamp-range); }
-  }
-}
 /* the visitor's own guest: a brass ring on the floor round its feet (in figure units, 1 = 1.6 m) */
-.mineRing { fill: none; stroke: #C2A06A; stroke-width: .022; }
+.mineRing { fill: none; stroke: var(--mustard); stroke-width: .034; }
+/* and its flag, over everything, so it can be picked out of a queue at any size: drawn in the render's
+   pixels (about 3600 across), and larger on a phone, where the whole model is a tenth of that */
+/* over the beads, under a bead's own label */
+.flags { z-index: 2; }
+.yours { visibility: hidden; }
+.yours[data-on] { visibility: visible; }
+.yoursFlag path { fill: var(--mustard); stroke: var(--black); stroke-width: 5; stroke-linejoin: round; }
+.yoursFlag text { font: 900 40px/1 var(--font-block), sans-serif; font-variation-settings: "opsz" 72; letter-spacing: .04em; text-transform: uppercase; fill: var(--black); }
+@media (max-width: 1000px) { .yoursFlag { transform: scale(2); } }
 
 .lens, .film { position: relative; }
 
@@ -363,30 +422,30 @@
    fade away. Perhaps it can lift off then start to fade away?", then "just have the roof go up
    underneath the text then fade away"). It settles, rises up behind the page title while still solid
    (the band sits above the model on a wide screen, so the lettering stays on top), and only then
-   fades. As it fades it also goes out of focus, as if lifted toward the lens: a see-through roof laid
-   its striped awning across the room like a double exposure ("I'm still seeing the stripes"), and the
-   blur runs ahead of the fade, so by the time the room shows through, the awning is a soft band with
-   no stripes left in it. A soft shadow says it's off the ground, and goes with it. On a narrow screen
-   the model sits right under the header with no title above it, so there the rise stays short. */
-.roof { --rise-solid: -13%; --rise-end: -20%; position: absolute; inset: 0; width: 100%; height: auto; transform-origin: 50% 70%; will-change: transform, opacity, filter; pointer-events: none; }
+   fades. A see-through roof laid its striped awning across the room like a double exposure ("I'm still
+   seeing the stripes"), so it stays solid and sharp until its awning is over the back wall, clear of the
+   room, and fades up there. (It used to rise half as far and blur as it faded: the blur looked like a
+   picture that had failed to load.) A soft shadow says it's off the ground, and goes with it. On a
+   narrow screen it goes up under the header the same way. */
+.roof { --rise-solid: -36%; --rise-end: -42%; position: absolute; inset: 0; width: 100%; height: auto; transform-origin: 50% 70%; will-change: transform, opacity, filter; pointer-events: none; }
 .roof.lifting { animation: lift 2s linear forwards, lift-look 2s linear forwards, lift-go 2s linear forwards; }
-@media (max-width: 1000px) { .roof { --rise-solid: -3.5%; --rise-end: -7%; } .roof.lifting { animation-duration: 1.6s; } }
+@media (max-width: 1000px) { .roof.lifting { animation-duration: 1.7s; } }
 @keyframes lift {
   0% { transform: none; animation-timing-function: ease-out; }
   12% { transform: translateY(.9%); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
-  55% { transform: translateY(var(--rise-solid)) scale(1.01); animation-timing-function: ease-out; }
+  70% { transform: translateY(var(--rise-solid)) scale(1.01); animation-timing-function: ease-out; }
   100% { transform: translateY(var(--rise-end)) scale(1.02); }
 }
-/* the shadow comes in with the settle; the blur starts with the fade and runs ahead of it */
+/* the shadow comes in with the settle, and goes as the roof does */
 @keyframes lift-look {
-  0% { filter: drop-shadow(0 0 0 #1A161300) blur(0); }
-  12% { filter: drop-shadow(0 14px 12px #1A161333) blur(0); }
-  55% { filter: drop-shadow(0 14px 12px #1A161333) blur(0); animation-timing-function: cubic-bezier(0, 0, .4, 1); }
-  88%, 100% { filter: drop-shadow(0 14px 12px #1A161300) blur(10px); }
+  0% { filter: drop-shadow(0 0 0 #1A161300); }
+  12% { filter: drop-shadow(0 14px 12px #1A161333); }
+  50% { filter: drop-shadow(0 14px 12px #1A161333); }
+  70%, 100% { filter: drop-shadow(0 14px 12px #1A161300); }
 }
 @keyframes lift-go {
-  0%, 55% { opacity: 1; animation-timing-function: ease-in-out; }
-  88%, 100% { opacity: 0; }
+  0%, 60% { opacity: 1; animation-timing-function: ease-in-out; }
+  84%, 100% { opacity: 0; }
 }
 /* the set as the Study hands it over, roof on and its shadow cast: on top until the roof starts up,
    then gone during the settle (the first 0.3s), before the roof has moved enough to show twice */
@@ -501,6 +560,49 @@
 .bead[data-key="till"] { translate: calc(-50% + 12px) calc(-50% - 1.4cqw); }
 .bead[data-key="rail"] { translate: calc(-50% - 6px) calc(-50% - 8px); }
 .bead[data-key="machine"] { translate: calc(-50% + 8px) calc(-50% + 8px); }
+/* the X-ray's names: a paper tag beside the bead (or list line) pointed at, on the side where it has room (the
+   parts are where the render puts them, so the sides are chosen by hand). One at a time: all of them at once hid the
+   counter, and the list beside the model names every file. Narrow, the list alone carries them */
+.tag {
+  position: absolute;
+  left: calc(100% - 3px);
+  top: 50%;
+  translate: 0 -50%;
+  padding: 3px 7px 2px;
+  border-radius: 2px;
+  background: var(--check);
+  color: var(--check-ink);
+  box-shadow: 0 0 0 1px #1A161355, 0 5px 9px -5px #000A;
+  font: 600 12px/1.2 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .15s ease;
+}
+.bead:is(:hover, :focus-visible, [data-hot], [aria-pressed="true"]) .tag { opacity: 1; }
+.bead:is([data-key="scanner"], [data-key="cabinet"], [data-key="desk"]) .tag { left: auto; right: calc(100% - 3px); }
+.bead[data-key="till"] .tag { left: 50%; top: calc(100% - 3px); translate: -50% 0; }
+.bead:is([data-key="pantry"], [data-key="certificate"]) .tag { left: 50%; top: auto; bottom: calc(100% - 3px); translate: -50% 0; }
+[data-xray] .tip { display: none; }
+@media (max-width: 1000px) { .tag { display: none; } }
+
+/* ── the trail: the visitor's order, stop by stop ── */
+.trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.trail path { fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.trail [data-on] path { stroke-dashoffset: 0; transition: stroke-dashoffset .7s cubic-bezier(.45, 0, .2, 1); }
+.trailUnder { stroke: var(--black); stroke-width: 20px; }
+.trailLine { stroke: var(--mustard); stroke-width: 10px; }
+@media (max-width: 1000px) { .trailUnder { stroke-width: 44px; } .trailLine { stroke-width: 22px; } }
+.stop { opacity: 0; animation: none; transition: opacity .25s ease; }
+.stop[data-on] { opacity: 1; transition-delay: .5s; }
+.stop:first-of-type[data-on] { transition-delay: 0s; }
+
+/* a stop's label stands over the back wall on a stalk (--over is how far up that is, --head how much room there is
+   over the bead: Model.tsx), clear of the other stops, the counter and the visitor's guest */
+.stop { --rise: max(4px, min(var(--over), calc(var(--head) - 62px))); }
+.stop .tip { bottom: calc(100% + var(--rise)); }
+.stop::after { content: ""; position: absolute; left: calc(50% - .75px); bottom: calc(100% - 5px); width: 1.5px; height: calc(var(--rise) + 5px); background: var(--black); opacity: 0; transition: opacity .15s ease; pointer-events: none; }
+.stop:is(:hover, [data-hot])::after { opacity: 1; }
+
 /* the beads label what's inside, so they wait for the roof */
 .stage[data-roof="on"] .bead { opacity: 0; pointer-events: none; }
 
@@ -529,7 +631,7 @@
 .cardFigure b { color: var(--cream); font-weight: 700; }
 .card p.cardLinks { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
 .cardLinks a { color: var(--mustard); text-underline-offset: 3px; }
-.close { position: absolute; top: 6px; right: 8px; width: 28px; height: 28px; font-size: 22px; line-height: 1; color: var(--cream); opacity: .7; }
+.close { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; font-size: 22px; line-height: 1; color: var(--cream); opacity: .7; }
 .close:hover { opacity: 1; }
 
 /* under the model: the time on the model, the last quarter hour, who's waiting, as a ruled line
@@ -546,6 +648,8 @@
   letter-spacing: .08em;
 }
 .live { color: var(--red); }
+/* the quiet hours' replay, said in so many words: the label is the point, so it reads first */
+.replay { padding: 2px 7px 1px; border-radius: 3px; background: var(--black); color: var(--cream); }
 .key { display: inline-flex; align-items: center; gap: 6px; opacity: .8; }
 .keySim, .keyVisitor { display: inline-block; width: 9px; height: 13px; border-radius: 5px 5px 2px 2px; border: 1.5px solid var(--black); box-shadow: 0 0 0 1px #F5EAD0A0; }
 /* a simulated guest is one of the three paints, so its chip carries all three */
@@ -602,7 +706,7 @@
 .keyToday { height: 9px; background: var(--red); border-radius: 2px 2px 0 0; }
 .keyLast { height: 0; border-top: 2.5px solid var(--teal); margin-left: 8px; }
 
-/* ── the load test, as a still (on How it's built, beside exhibit 7): a crop of the same model ── */
+/* ── the load test, as a still (on Résumé, running, beside exhibit 3): a crop of the same model ── */
 .still { margin-top: 14px; }
 .still svg { width: 100%; height: auto; border-radius: 3px; background: var(--cream); box-shadow: inset 0 0 0 1px #1A161326; }
 .stillPeg path { fill: var(--cream); stroke: var(--black); stroke-width: 1.4px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
@@ -617,32 +721,39 @@
 
 /* ── narrower: the model sticks to the top and the acts scroll under it as sections ── */
 @media (max-width: 1000px) {
-  .pin { display: flex; flex-direction: column; padding: 0 var(--gutter) 24px; }
+  .pin { display: flex; flex-direction: column; padding: 0 var(--gutter) 24px; --stage-w: min((100vw - 2 * var(--gutter)) * 1.04, 38svh * 3600 / 2076); }
   .steps, .tabs { display: none; }
+  /* a size container would hold the picked part's fixed sheet inside it, under the stuck model */
+  .acts { container-type: normal; }
   /* in "The numbers"' own section, two by two under its figures */
   .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin-top: 20px; }
   .modelCol { order: -1; position: sticky; top: 0; z-index: 3; background: var(--cream); margin: 0 calc(-1 * var(--gutter)); padding: 8px var(--gutter) 4px; box-shadow: 0 10px 14px -12px #1A161366; }
-  /* stuck to the top, the model keeps to under half the screen so the acts have room to read. The
+  /* the acts pass under the stuck model through a short fade, so a card going under reads as going
+     under rather than cut off at a hard line */
+  .modelCol::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 22px; background: linear-gradient(var(--cream), #F5EAD000); pointer-events: none; }
+  /* stuck to the top, the model keeps well under half the screen so the acts have room to read. The
      render's left fifth is the tree's shadow and the lamp's pool, so the frame runs a quarter wider than
      the column and is drawn left until the set's own middle (57% across the frame) is the column's */
-  .stage { width: min(124%, 45svh * 3600 / 2076); margin: 6px 0 0 50%; translate: -57.25% 0; }
+  .stage { width: var(--stage-w); margin: 6px 0 0 50%; translate: -57.25% 0; }
   /* a picked part's sheet names it, so its bead doesn't also hang a tooltip over the set */
   .bead[aria-pressed="true"]:not(:hover) .tip { opacity: 0; }
   /* a jump to an act (the order page's "see it walk in", a link) lands it under the stuck model, whose
      height is the stage's (its width over the render's ratio) plus the caption */
-  .act { display: grid; gap: 14px; align-content: start; min-height: 46svh; padding: 30px 0 34px; border-top: 1.5px dashed #1A161340; scroll-margin-top: calc(min((100vw - 2 * var(--gutter)) * 1.24, 45svh * 3600 / 2076) * 2076 / 3600 + 68px); }
+  .act { display: grid; gap: 14px; align-content: start; min-height: 46svh; padding: 30px 0 34px; border-top: 1.5px dashed #1A161340; scroll-margin-top: calc(var(--stage-w) * 2076 / 3600 + 68px); }
   .act:first-child { border-top: 0; }
   /* the lamp's scroll timeline: the act comes on as its top passes 63% of the screen (Room.tsx's
      observer line), so the dim runs from 75% to 51% */
-  .story { --lamp-range: cover 25vh cover 49vh; }
-  .act[data-act="2"] { view-timeline: --built block; }
   .groups { margin-top: 4px; }
+  /* the X-ray list names every part again, with more to say, so on one column it takes the index's place */
+  .groups[data-xray] { display: none; }
+  .group button { min-height: 40px; }
   /* the stuck model already takes the top half of the screen, so the card is a sheet along the bottom */
   .card { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 10; max-width: 620px; max-height: 50svh; margin: 0 auto; grid-template-columns: minmax(0, 1fr); padding: 16px 18px; }
-  /* the order button rides the bottom of the screen while the story is on it (sticky in the story's
-     column, so it leaves with the story), and the drawer is a sheet up from the bottom, under the stuck
-     model, which stays in view above it */
-  .orderButton { order: 99; position: sticky; bottom: calc(14px + env(safe-area-inset-bottom)); align-self: flex-end; margin-top: -92px; width: 76px; height: 76px; font-size: 16px; }
+  /* the order button rides the stuck model's lower right corner, over the set and never over the
+     words scrolling under it (it used to float at the bottom of the screen and sat on the text);
+     sticky in the story's column, so it leaves with the story. The drawer is a sheet up from the
+     bottom, under the stuck model, which stays in view above it */
+  .orderButton { order: -1; position: sticky; top: calc(var(--stage-w) * 2076 / 3600 - 50px); align-self: flex-end; margin: -60px 0 4px; width: 56px; height: 56px; font-size: 12px; }
   /* while the first act's own "Order ahead" is on screen, the token stands back: on arrival it sat on
      the manager's slip (ship-day panel, four of four), and two ways to order side by side say nothing
      more than one. Room.tsx sets data-shy from an observer on that link */
@@ -656,7 +767,7 @@
     max-width: 620px;
     margin: 0 auto;
     /* up to the stuck model's foot: its stage (as .stage below sizes it) plus the caption and padding */
-    max-height: calc(100svh - min((100vw - 2 * var(--gutter)) * 1.24, 45svh * 3600 / 2076) * 2076 / 3600 - 68px);
+    max-height: calc(100svh - min((100vw - 2 * var(--gutter)) * 1.24, 38svh * 3600 / 2076) * 2076 / 3600 - 68px);
     border-radius: 12px 12px 0 0;
     border-bottom: 0;
     box-shadow: 0 -6px 0 -2px var(--black), 0 -10px 30px #1A161340;
@@ -685,7 +796,8 @@
   .roof, .closed, .shade, .front { display: none; }
   .stage[data-roof="on"] .bead { opacity: 1; pointer-events: auto; } /* no roof to wait for */
   .stage::before, .beauty, .dark, .lampOn, .lampOff, .act,.act[data-on], .beadN, .tip, .tabs button, .machineSteam, .orderButton, .drawer, .drawer[data-open], .modelCol, .rest, .rest[data-on], .restOpen { transition: none; }
-  .card, .bead { animation: none; }
+  .card, .bead, .tag, .xrayDock { animation: none; }
+  .stop, .stop[data-on], .trail [data-on] path, .stops li, .xrayKnob, .xrayKnob::after { transition: none; }
   /* the steam stands still: one faint strand where it would rise */
   .wisp { animation: none; opacity: .3; }
   /* the charts change to their new figures in place */

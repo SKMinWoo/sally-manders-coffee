@@ -160,7 +160,7 @@ function makeFig(peg: PegMeta, uid: string, title: string | null, mine = false):
     body.append(t);
   }
   if (mine) {
-    // the visitor's own guest: a thin brass ring on the floor round its feet
+    // the visitor's own guest: a brass ring on the floor round its feet, under its flag (yoursLayer)
     const ring = document.createElementNS(NS, "ellipse");
     ring.setAttribute("rx", (SHADE_RX * 1.5).toFixed(4));
     ring.setAttribute("ry", (SHADE_RY * 1.5).toFixed(4));
@@ -256,6 +256,7 @@ export function GuestsLayer({ world, occluders, state, width, height, peg }: {
   peg: PegMeta;
 }) {
   const svg = useRef<SVGSVGElement>(null);
+  const flag = useRef<SVGGElement>(null);
   const reduced = useReducedMotion();
   const timelines = useMemo(() => plan(state.orders, world), [state.orders, world]);
   const uid = useId().replace(/[^a-zA-Z0-9-]/g, "");
@@ -268,6 +269,7 @@ export function GuestsLayer({ world, occluders, state, width, height, peg }: {
     const root = svg.current!;
     const layer = root.querySelector<SVGGElement>("[data-figures]")!;
     const steamLayer = root.querySelector<SVGGElement>("[data-cup-steam]")!;
+    const yours = flag.current!;
     const machineSteam = root.querySelector<SVGGElement>("[data-machine-steam]")!;
     const figs = new Map<string, Fig>();
     const steams = new Map<string, SVGGElement>();
@@ -376,6 +378,7 @@ export function GuestsLayer({ world, occluders, state, width, height, peg }: {
         return f;
       };
 
+      let flagged = false;
       for (const g of timelines) {
         const pose = poseAt(g, t, reduced);
         if (!pose) continue;
@@ -383,6 +386,13 @@ export function GuestsLayer({ world, occluders, state, width, height, peg }: {
         const to = reduced ? (g.seat === null ? g.readyAt : g.legs.find((l) => l.look === "seated")!.t1) : g.end;
         const fade = Math.max(0, Math.min(1, (t - from) / 500, (to - t) / 500));
         const f = show(g.key, () => makeFig(peg, uid, guestTitle(g), g.mine), pose.at, pose.z, paintOf(g, pose.look, world), pose.moving, hashOf(g.key) % 1000, fade);
+        // the newest of this visitor's own guests carries a flag, above everything so nothing hides it
+        if (g.mine) {
+          const [fx, , , hy] = spotOf(world, pose.at, pose.z);
+          yours.setAttribute("transform", `translate(${fx.toFixed(1)} ${(hy - 14).toFixed(1)})`);
+          yours.style.opacity = fade.toFixed(2);
+          flagged = true;
+        }
         const stay = pose.look === "seated" ? world.chairs[g.seat!]! : null;
         // a seated guest's shadow is the chair's business (one stood at the ledge keeps theirs)
         const seated = stay?.kind === "chair";
@@ -396,6 +406,8 @@ export function GuestsLayer({ world, occluders, state, width, height, peg }: {
           show(`seatcup-${g.key}`, () => makeFig(peg, uid, null), [cx, cy], cz - world.floor, cupPaint(g.key), false, 0, fade);
         }
       }
+
+      yours.toggleAttribute("data-on", flagged);
 
       // the cups waiting on the pass, side by side along it, each in the place it was set down
       const cups = cupsAt(timelines, t);
@@ -465,8 +477,8 @@ export function GuestsLayer({ world, occluders, state, width, height, peg }: {
         raf = requestAnimationFrame(frame);
       }
     };
-    const io = new IntersectionObserver(([e]) => {
-      onScreen = !!e?.isIntersecting;
+    const io = new IntersectionObserver((es) => {
+      onScreen = !!es.at(-1)?.isIntersecting;
       wake();
     });
     io.observe(root);
@@ -483,6 +495,7 @@ export function GuestsLayer({ world, occluders, state, width, height, peg }: {
 
   const [aw, ah] = occluders.atlas;
   return (
+    <>
     <svg ref={svg} className={s.guests} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
       <defs>
         <radialGradient id={`${uid}-shade`}>
@@ -505,6 +518,17 @@ export function GuestsLayer({ world, occluders, state, width, height, peg }: {
         <MachineWisps />
       </g>
     </svg>
+    {/* the visitor's own guest's flag, in the render's pixels; its size on screen is CSS's (front.module.css). In a layer
+        of its own over the numbered beads, which stand where the guest does and hid it */}
+    <svg className={`${s.guests} ${s.flags}`} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+      <g ref={flag} className={s.yours}>
+        <g className={s.yoursFlag}>
+          <path d="M0 0 l-13 -15 h-51 a8 8 0 0 1 -8 -8 v-40 a8 8 0 0 1 8 -8 h128 a8 8 0 0 1 8 8 v40 a8 8 0 0 1 -8 8 h-51 z" />
+          <text x="0" y="-31" textAnchor="middle">You</text>
+        </g>
+      </g>
+    </svg>
+    </>
   );
 }
 
@@ -546,18 +570,27 @@ export function useDrawnNow(state: FootfallState): number | null {
 }
 
 /** Under the model: Austin's time on the model, the last quarter hour's orders and who's waiting. */
-export function GuestCaption({ state, frozen }: { state: FootfallState; frozen: boolean }) {
+export function GuestCaption({ state, frozen, replay }: { state: FootfallState; frozen: boolean; replay?: { from: number; until: number } }) {
   const t = useDrawnNow(state);
   if (frozen) {
     return <p className={`cond ${s.caption}`}>The clock is stopped, so the guests are too · simulated guests are painted mustard, navy or oxblood, real visitors teal</p>;
   }
-  const recent = t === null ? null : state.orders.filter((o) => o.placedAt > t - KEEP_MS && o.placedAt <= t).length;
-  const waiting = t === null ? null : waitingAt(state.orders, t);
+  // a replayed guest is drawn, never counted
+  const recent = t === null ? null : state.orders.filter((o) => !o.replay && o.placedAt > t - KEEP_MS && o.placedAt <= t).length;
+  const replaying = replay !== undefined && t !== null && t < replay.until;
+  const live = state.orders.filter((o) => !o.replay);
+  const waiting = t === null ? null : waitingAt(live, t);
   return (
     <p className={`cond ${s.caption}`} aria-live="off">
       <span className={s.live}>{t === null ? "—" : clockFmt.format(t).toLowerCase()} in Austin</span>
-      <span>{recent ?? "—"} order{recent === 1 ? "" : "s"} in the last 15 min</span>
-      <span>{waiting ?? "—"} waiting at the counter</span>
+      {replaying && <span className={s.replay}>Replay of {clockFmt.format(replay.from).toLowerCase()}, while it&rsquo;s quiet</span>}
+      {/* a replay is on because the shop is quiet: "0 orders, 0 waiting" beside moving guests read as broken */}
+      {!(replaying && !recent && !waiting) && (
+        <>
+          <span>{recent ?? "—"} order{recent === 1 ? "" : "s"} in the last 15 min</span>
+          <span>{waiting ?? "—"} waiting at the counter</span>
+        </>
+      )}
       <span className={s.key}>
         each figure is one order: <i className={s.keySim} aria-hidden="true" /> simulated <i className={s.keyVisitor} aria-hidden="true" /> a real visitor&rsquo;s · half a minute behind
       </span>
@@ -568,5 +601,5 @@ export function GuestCaption({ state, frozen }: { state: FootfallState; frozen: 
 /** How many tickets are on the rail at the instant the model is drawing. */
 export function RailCount({ state }: { state: FootfallState }) {
   const t = useDrawnNow(state);
-  return <>{t === null ? "—" : waitingAt(state.orders, t)} on the rail</>;
+  return <>{t === null ? "—" : waitingAt(state.orders.filter((o) => !o.replay), t)} on the rail</>;
 }

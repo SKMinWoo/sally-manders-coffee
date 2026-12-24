@@ -25,6 +25,9 @@ async function openHome(page: Page) {
     scrollBy(0, cta.bottom);
   });
   await expect(orderButton(page)).toBeVisible();
+  // and has finished growing in: a click that misses it half-way makes Playwright scroll to try again,
+  // which takes the page back to the first act, where the token hides
+  await orderButton(page).evaluate((b) => Promise.all(b.getAnimations().map((a) => a.finished.catch(() => null))));
 }
 
 test("on a phone the token stands back while the shop's own Order ahead is in sight", async ({ page, isMobile }) => {
@@ -105,15 +108,26 @@ test("an order from the drawer goes on the rail, and its guest walks in on the m
   const status = drawer(page).getByRole("status");
   await expect(status.getByText(/^Order A-\d+ · on the rail$/)).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
-  await expect(status.getByRole("link", { name: /Follow your order/ })).toHaveAttribute("href", /^\/order\/[2-9a-z]{10}$/);
+  await expect(drawer(page).getByRole("link", { name: /Follow your order/ })).toHaveAttribute("href", /^\/order\/[2-9a-z]{10}$/);
   const first = await status.locator("p").nth(1).innerText();
   await expect(status.locator("p").nth(1), "the countdown is running").not.toHaveText(first, { timeout: 5_000 });
+
+  // the way it took: five stops, reached one by one on the model and in the drawer, four of them with
+  // the time the server really spent, and the last one said to be modelled
+  const stops = drawer(page).getByRole("listitem");
+  await expect(stops).toHaveCount(5);
+  await expect(page.locator("#sally-model [data-stop][data-on]")).toHaveCount(5, { timeout: 15_000 });
+  await expect(drawer(page).locator("ol li[data-on]")).toHaveCount(5);
+  for (let i = 0; i < 4; i++) await expect(stops.nth(i)).toContainText(/\d ms$/);
+  await expect(stops.nth(3)).toContainText("Stored 3 rows in one statement");
+  await expect(stops.nth(4)).toContainText("modelled");
+  await expect(stops.nth(0).getByRole("link")).toHaveAttribute("href", /\/blob\/[^/]+\/server\/orders\/place\.ts$/);
 
   // the visitor's own guest sets off at once, not half a minute later with everyone else's
   await expect(page.locator("#sally-model svg title", { hasText: "Your order" })).toHaveCount(1, { timeout: 5_000 });
 
   // and the check starts over for the next one
-  await status.getByRole("button", { name: "Order something else" }).click();
+  await drawer(page).getByRole("button", { name: "Order something else" }).click();
   await expect(drawer(page).locator("form dl")).toContainText("Tap the board to add");
 });
 

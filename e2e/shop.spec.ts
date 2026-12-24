@@ -36,15 +36,16 @@ test("“Order ahead” opens the order page, from the first act and the check",
   await expect(page.getByRole("heading", { name: "Pick from the board" })).toBeVisible();
 });
 
-test("the model: no beads in the first two acts, thirteen in the third, and each one's card links to its proof", async ({ page, isMobile }) => {
+test("the model: no beads in the first two acts, one per running part in the third, and each one's card links to its proof", async ({ page, isMobile }) => {
   await page.goto("/");
   const model = page.getByRole("region", { name: "The model" });
   await expect(model.locator("button[data-key]")).toHaveCount(0);
 
   // wide, the tab brings the act; on a phone the acts are sections under the stuck model
   if (isMobile) await page.locator('[data-act="2"]').scrollIntoViewIfNeeded();
-  else await page.getByRole("navigation", { name: "The shop in three parts" }).getByRole("button", { name: /How it’s built/ }).click();
-  await expect(model.locator("button[data-key]")).toHaveCount(13);
+  else await page.getByRole("navigation", { name: "The shop in three parts" }).getByRole("button", { name: /Résumé, running/ }).click();
+  // ten of the thirteen parts run; the three still coming have only their dashed lines in the list
+  await expect(model.locator("button[data-key]")).toHaveCount(10);
   // a first visit lifts the roof (a beat, then 1.6s), and the beads take no pointer until it's off
   await expect(model.locator('[data-roof="off"]')).toHaveCount(1);
 
@@ -59,7 +60,7 @@ test("the model: no beads in the first two acts, thirteen in the third, and each
   const [x, y] = [bead.x + bead.width / 2, bead.y + bead.height / 2];
   if (isMobile) await page.touchscreen.tap(x, y);
   else await page.mouse.click(x, y);
-  await expect(model.getByRole("link", { name: "The proof" })).toHaveAttribute("href", "/office#ai-adoption");
+  await expect(model.getByRole("link", { name: "The proof", exact: true })).toHaveAttribute("href", "/office#ai-adoption");
   await expect(model.getByRole("dialog")).toBeVisible();
   if (!isMobile) {
     // wide, the card takes the act's place above the model, so it never covers the set
@@ -70,7 +71,7 @@ test("the model: no beads in the first two acts, thirteen in the third, and each
     expect(cardBottom).toBeLessThanOrEqual(setTop);
   }
   await page.keyboard.press("Escape");
-  await expect(model.getByRole("link", { name: "The proof" })).toHaveCount(0);
+  await expect(model.getByRole("link", { name: "The proof", exact: true })).toHaveCount(0);
 
   // the clock runs here, so the caption counts the quarter hour (visual.spec.ts covers it stopped)
   await expect(model).toContainText(/\d+ orders? in the last 15 min/);
@@ -88,10 +89,10 @@ test("the header names the four parts, says which one you're in, and leads back 
   await expect(parts.getByRole("link", { name: /The numbers/ })).toHaveAttribute("aria-current", "page");
   await expect(parts.getByRole("link", { name: /The shop/ })).not.toHaveAttribute("aria-current", /./);
 
-  await parts.getByRole("link", { name: /How it’s built/ }).click();
+  await parts.getByRole("link", { name: /Résumé, running/ }).click();
   await expect(page).toHaveURL(/\/office$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("How it’s built");
-  await expect(parts.getByRole("link", { name: /How it’s built/ })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Résumé, running");
+  await expect(parts.getByRole("link", { name: /Résumé, running/ })).toHaveAttribute("aria-current", "page");
 
   await page.getByRole("link", { name: "Sally Mander’s" }).click();
   await expect(page).toHaveURL(/\/$/);

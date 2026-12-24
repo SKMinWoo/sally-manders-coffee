@@ -18,7 +18,7 @@ export const METRICS: Record<MetricKey, Metric> = {
   orders: { label: "Orders", value: (d) => d.orders, format: (n) => n.toLocaleString("en-US") },
   avgCheck: { label: "Average check", value: (d) => (d.orders ? Math.round(d.salesCents / d.orders) : null), format: (n) => formatMoney(n) },
   waitP50: { label: "Typical wait", value: (d) => d.waitP50, format: formatWait, lowerIsBetter: true },
-  waitP95: { label: "Slowest 1 in 20", value: (d) => d.waitP95, format: formatWait, lowerIsBetter: true },
+  waitP95: { label: "Slow wait (p95)", value: (d) => d.waitP95, format: formatWait, lowerIsBetter: true },
   visitorOrders: { label: "Ordered here", value: (d) => d.visitorOrders, format: (n) => n.toLocaleString("en-US") },
 };
 
@@ -35,7 +35,7 @@ export const clock = (hour: number, minute: number) =>
 
 /** "▲ 12% up on last Saturday ($1,204)", or a word when there's no fair comparison. */
 export function versus(key: MetricKey, today: number | null, last: number | null, weekday: string) {
-  if (today === null || last === null || last === 0) return `No figures for last ${weekday} yet`;
+  if (today === null || last === null || last === 0) return `Nothing to compare yet`;
   const m = METRICS[key];
   const pct = Math.round(((today - last) / last) * 100);
   if (pct === 0) return `Level with last ${weekday} (${m.format(last)})`;

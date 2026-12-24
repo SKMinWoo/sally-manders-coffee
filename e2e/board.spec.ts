@@ -70,7 +70,7 @@ test("the board is open as data", async ({ request }) => {
 
 test("the front page says what the manager is working on, and links to it", async ({ page }) => {
   await page.goto("/");
-  const line = page.getByText(/^(This week the manager is trying|From .+ the manager is trying|The newest change kept)/);
+  const line = page.getByText(/^(Testing (?!&)|From .+ the simulation tests|The newest change kept)/);
   await expect(line).toBeVisible();
   await page.getByRole("link", { name: "See the work →" }).click();
   await expect(page).toHaveURL(/\/board$/);
