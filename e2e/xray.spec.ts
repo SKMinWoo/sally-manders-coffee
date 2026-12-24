@@ -1,7 +1,7 @@
 // "Under the hood", the home page's last act: a letter on each part of the model, the list that names
 // its code, and the card a picked part opens.
 
-import { expect, goToAct, openHome, test } from "./fixtures";
+import { atRest, expect, goToAct, openHome, test } from "./fixtures";
 
 test("every built part names its file and its tests, with a speed for the ones that were timed", async ({ page }) => {
   await openHome(page);
@@ -21,6 +21,7 @@ test("a picked part's card opens where the list was, off the model, and closing 
   await openHome(page);
   await goToAct(page, 3);
   const line = page.getByRole("region", { name: "The code behind each part" }).getByRole("button", { name: "Order intake" });
+  await atRest(line);
   await line.click();
   const card = page.getByRole("dialog");
   await expect(card).toBeVisible();
@@ -30,6 +31,7 @@ test("a picked part's card opens where the list was, off the model, and closing 
     if (isMobile) expect(c!.y, "the sheet under the shop").toBeGreaterThanOrEqual(m!.y + m!.height);
     else expect(c!.x, "the card beside the shop").toBeGreaterThanOrEqual(m!.x + m!.width - 1);
   }).toPass({ timeout: 5000 });
+  await atRest(card);
   await card.getByRole("button").click(); // Playwright refuses if anything covers it
   await expect(card).toHaveCount(0);
   await expect(line).toBeFocused();

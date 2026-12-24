@@ -25,7 +25,8 @@ test("wide, every act keeps the shop where it is, with its paper clear of it", a
         expect(m!.y, `act ${i + 1}'s words over the shop ${size}`).toBeGreaterThanOrEqual(w!.y + w!.height - 1);
         expect(p!.y + p!.height, `act ${i + 1}'s paper on the screen ${size}`).toBeLessThanOrEqual(height);
         first ??= m!;
-        expect([m!.x, m!.width, m!.height], `the shop in act ${i + 1} ${size}`).toEqual([first.x, first.width, first.height]);
+        // half a pixel: where the page has scrolled to can round its height by a tenth
+        for (const k of ["x", "width", "height"] as const) expect(Math.abs(m![k] - first[k]), `the shop's ${k} in act ${i + 1} ${size}`).toBeLessThan(0.5);
       }).toPass({ timeout: 5000 });
     }
     await expectNoSidewaysScroll(page);
