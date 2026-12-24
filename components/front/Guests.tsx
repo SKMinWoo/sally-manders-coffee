@@ -256,6 +256,7 @@ export function GuestsLayer({ world, occluders, state, width, height, peg }: {
   peg: PegMeta;
 }) {
   const svg = useRef<SVGSVGElement>(null);
+  const flag = useRef<SVGGElement>(null);
   const reduced = useReducedMotion();
   const timelines = useMemo(() => plan(state.orders, world), [state.orders, world]);
   const uid = useId().replace(/[^a-zA-Z0-9-]/g, "");
@@ -268,7 +269,7 @@ export function GuestsLayer({ world, occluders, state, width, height, peg }: {
     const root = svg.current!;
     const layer = root.querySelector<SVGGElement>("[data-figures]")!;
     const steamLayer = root.querySelector<SVGGElement>("[data-cup-steam]")!;
-    const yours = root.querySelector<SVGGElement>("[data-yours]")!;
+    const yours = flag.current!;
     const machineSteam = root.querySelector<SVGGElement>("[data-machine-steam]")!;
     const figs = new Map<string, Fig>();
     const steams = new Map<string, SVGGElement>();
@@ -494,6 +495,7 @@ export function GuestsLayer({ world, occluders, state, width, height, peg }: {
 
   const [aw, ah] = occluders.atlas;
   return (
+    <>
     <svg ref={svg} className={s.guests} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
       <defs>
         <radialGradient id={`${uid}-shade`}>
@@ -515,14 +517,18 @@ export function GuestsLayer({ world, occluders, state, width, height, peg }: {
       <g data-machine-steam="" className={s.machineSteam}>
         <MachineWisps />
       </g>
-      {/* the visitor's own guest's flag, in the render's pixels; its size on screen is CSS's (front.module.css) */}
-      <g data-yours="" className={s.yours}>
+    </svg>
+    {/* the visitor's own guest's flag, in the render's pixels; its size on screen is CSS's (front.module.css). In a layer
+        of its own over the numbered beads, which stand where the guest does and hid it */}
+    <svg className={`${s.guests} ${s.flags}`} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+      <g ref={flag} className={s.yours}>
         <g className={s.yoursFlag}>
           <path d="M0 0 l-13 -15 h-51 a8 8 0 0 1 -8 -8 v-40 a8 8 0 0 1 8 -8 h128 a8 8 0 0 1 8 8 v40 a8 8 0 0 1 -8 8 h-51 z" />
           <text x="0" y="-31" textAnchor="middle">You</text>
         </g>
       </g>
     </svg>
+    </>
   );
 }
 

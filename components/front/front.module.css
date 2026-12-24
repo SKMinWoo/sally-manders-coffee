@@ -81,6 +81,7 @@
     transition: opacity .35s ease, visibility 0s linear .35s;
   }
   .act[data-on] { opacity: 1; visibility: visible; transition: opacity .35s ease .08s, visibility 0s; }
+  .act[data-act="0"] { align-items: center; }
   .act[data-act="2"] { grid-template-columns: minmax(0, .75fr) minmax(0, 1.6fr); }
   /* a picked part's card takes the act's place in the band; the bead it belongs to stays lit */
   .acts[data-card] > .act { opacity: 0; visibility: hidden; transition: none; }
@@ -94,6 +95,8 @@
     left: var(--order-x, calc(100% - var(--gutter) - var(--drawer) - 46px));
     top: var(--order-y, calc(100% - 170px));
   }
+  /* unseen until it's been measured into place, or it shows in the empty column first and hops over */
+  .pin:not([style*="--order-x"]) .orderButton { opacity: 0; }
   /* the drawer docks in the model's row, under the band, so it never covers the act's copy (round 1,
      all four), and slides out over the space beside the model from the right edge */
   .drawer {
@@ -269,6 +272,8 @@
   box-shadow: 5px 6px 0 var(--black);
   animation: xray-in .3s cubic-bezier(.2, .8, .2, 1);
 }
+/* more of the list below shows as a fade, not a line cut in half */
+.xrayDock::after { content: ""; position: sticky; bottom: -16px; display: block; height: 20px; margin: 0 -18px -16px; background: linear-gradient(#F5EAD000, var(--cream)); pointer-events: none; }
 @keyframes xray-in { from { opacity: 0; translate: 16px 0; } }
 
 /* ── the contents: 01 The shop / 02 The numbers / 03 Résumé, running ── */
@@ -376,6 +381,8 @@
 .mineRing { fill: none; stroke: var(--mustard); stroke-width: .034; }
 /* and its flag, over everything, so it can be picked out of a queue at any size: drawn in the render's
    pixels (about 3600 across), and larger on a phone, where the whole model is a tenth of that */
+/* over the beads, under a bead's own label */
+.flags { z-index: 2; }
 .yours { visibility: hidden; }
 .yours[data-on] { visibility: visible; }
 .yoursFlag path { fill: var(--mustard); stroke: var(--black); stroke-width: 5; stroke-linejoin: round; }
@@ -415,30 +422,30 @@
    fade away. Perhaps it can lift off then start to fade away?", then "just have the roof go up
    underneath the text then fade away"). It settles, rises up behind the page title while still solid
    (the band sits above the model on a wide screen, so the lettering stays on top), and only then
-   fades. As it fades it also goes out of focus, as if lifted toward the lens: a see-through roof laid
-   its striped awning across the room like a double exposure ("I'm still seeing the stripes"), and the
-   blur runs ahead of the fade, so by the time the room shows through, the awning is a soft band with
-   no stripes left in it. A soft shadow says it's off the ground, and goes with it. On a narrow screen
-   the model sits right under the header with no title above it, so there the rise stays short. */
-.roof { --rise-solid: -13%; --rise-end: -20%; position: absolute; inset: 0; width: 100%; height: auto; transform-origin: 50% 70%; will-change: transform, opacity, filter; pointer-events: none; }
+   fades. A see-through roof laid its striped awning across the room like a double exposure ("I'm still
+   seeing the stripes"), so it stays solid and sharp until its awning is over the back wall, clear of the
+   room, and fades up there. (It used to rise half as far and blur as it faded: the blur looked like a
+   picture that had failed to load.) A soft shadow says it's off the ground, and goes with it. On a
+   narrow screen it goes up under the header the same way. */
+.roof { --rise-solid: -36%; --rise-end: -42%; position: absolute; inset: 0; width: 100%; height: auto; transform-origin: 50% 70%; will-change: transform, opacity, filter; pointer-events: none; }
 .roof.lifting { animation: lift 2s linear forwards, lift-look 2s linear forwards, lift-go 2s linear forwards; }
-@media (max-width: 1000px) { .roof { --rise-solid: -3.5%; --rise-end: -7%; } .roof.lifting { animation-duration: 1.6s; } }
+@media (max-width: 1000px) { .roof.lifting { animation-duration: 1.7s; } }
 @keyframes lift {
   0% { transform: none; animation-timing-function: ease-out; }
   12% { transform: translateY(.9%); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
-  55% { transform: translateY(var(--rise-solid)) scale(1.01); animation-timing-function: ease-out; }
+  70% { transform: translateY(var(--rise-solid)) scale(1.01); animation-timing-function: ease-out; }
   100% { transform: translateY(var(--rise-end)) scale(1.02); }
 }
-/* the shadow comes in with the settle; the blur starts with the fade and runs ahead of it */
+/* the shadow comes in with the settle, and goes as the roof does */
 @keyframes lift-look {
-  0% { filter: drop-shadow(0 0 0 #1A161300) blur(0); }
-  12% { filter: drop-shadow(0 14px 12px #1A161333) blur(0); }
-  55% { filter: drop-shadow(0 14px 12px #1A161333) blur(0); animation-timing-function: cubic-bezier(0, 0, .4, 1); }
-  88%, 100% { filter: drop-shadow(0 14px 12px #1A161300) blur(10px); }
+  0% { filter: drop-shadow(0 0 0 #1A161300); }
+  12% { filter: drop-shadow(0 14px 12px #1A161333); }
+  50% { filter: drop-shadow(0 14px 12px #1A161333); }
+  70%, 100% { filter: drop-shadow(0 14px 12px #1A161300); }
 }
 @keyframes lift-go {
-  0%, 55% { opacity: 1; animation-timing-function: ease-in-out; }
-  88%, 100% { opacity: 0; }
+  0%, 60% { opacity: 1; animation-timing-function: ease-in-out; }
+  84%, 100% { opacity: 0; }
 }
 /* the set as the Study hands it over, roof on and its shadow cast: on top until the roof starts up,
    then gone during the settle (the first 0.3s), before the roof has moved enough to show twice */
@@ -553,8 +560,9 @@
 .bead[data-key="till"] { translate: calc(-50% + 12px) calc(-50% - 1.4cqw); }
 .bead[data-key="rail"] { translate: calc(-50% - 6px) calc(-50% - 8px); }
 .bead[data-key="machine"] { translate: calc(-50% + 8px) calc(-50% + 8px); }
-/* the X-ray's names: a paper tag beside each bead, each on the side where it has room (the parts are
-   where the render puts them, so the sides are chosen by hand); narrow, the list alone carries them */
+/* the X-ray's names: a paper tag beside the bead (or list line) pointed at, on the side where it has room (the
+   parts are where the render puts them, so the sides are chosen by hand). One at a time: all of them at once hid the
+   counter, and the list beside the model names every file. Narrow, the list alone carries them */
 .tag {
   position: absolute;
   left: calc(100% - 3px);
@@ -567,8 +575,10 @@
   box-shadow: 0 0 0 1px #1A161355, 0 5px 9px -5px #000A;
   font: 600 12px/1.2 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
   white-space: nowrap;
-  animation: bead-in .3s ease both;
+  opacity: 0;
+  transition: opacity .15s ease;
 }
+.bead:is(:hover, :focus-visible, [data-hot], [aria-pressed="true"]) .tag { opacity: 1; }
 .bead:is([data-key="scanner"], [data-key="cabinet"], [data-key="desk"]) .tag { left: auto; right: calc(100% - 3px); }
 .bead[data-key="till"] .tag { left: 50%; top: calc(100% - 3px); translate: -50% 0; }
 .bead:is([data-key="pantry"], [data-key="certificate"]) .tag { left: 50%; top: auto; bottom: calc(100% - 3px); translate: -50% 0; }
@@ -585,6 +595,13 @@
 .stop { opacity: 0; animation: none; transition: opacity .25s ease; }
 .stop[data-on] { opacity: 1; transition-delay: .5s; }
 .stop:first-of-type[data-on] { transition-delay: 0s; }
+
+/* a stop's label stands over the back wall on a stalk (--over is how far up that is, --head how much room there is
+   over the bead: Model.tsx), clear of the other stops, the counter and the visitor's guest */
+.stop { --rise: max(4px, min(var(--over), calc(var(--head) - 62px))); }
+.stop .tip { bottom: calc(100% + var(--rise)); }
+.stop::after { content: ""; position: absolute; left: calc(50% - .75px); bottom: calc(100% - 5px); width: 1.5px; height: calc(var(--rise) + 5px); background: var(--black); opacity: 0; transition: opacity .15s ease; pointer-events: none; }
+.stop:is(:hover, [data-hot])::after { opacity: 1; }
 
 /* the beads label what's inside, so they wait for the roof */
 .stage[data-roof="on"] .bead { opacity: 0; pointer-events: none; }

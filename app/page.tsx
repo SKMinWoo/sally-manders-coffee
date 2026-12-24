@@ -95,13 +95,13 @@ export default async function Shop() {
         <p className={s.cta}>
           <Link href="/office">See the proof</Link>
           <Link href="/order" data-order-cta="">Order ahead</Link>
+          <span className={`cond ${s.pretend}`}>Simulated café: orders are free</span>
         </p>
-        <p className={`cond ${s.pretend}`}>A simulated café: orders are pretend and free</p>
         {line && (
           // a slip off the board, clipped under the buttons: what the manager is working on, in pen
           <div className={s.slip}>
             <p className={s.slipLine}>
-              {line.kind === "trying" && <>On test in the simulation: <b>{inProse(line.name)}</b>, <span>day {line.day} of {line.of}</span></>}
+              {line.kind === "trying" && <>Testing <b>{inProse(line.name)}</b><span className={s.slipDay}>, day {line.day} of {line.of}</span></>}
               {line.kind === "planned" && <>From {formatCheckDate(line.startsOn)} the simulation tests <b>{inProse(line.name)}</b></>}
               {line.kind === "kept" && <>The newest change kept: <b>{inProse(line.name)}</b>, since {formatCheckDate(line.since)}</>}
             </p>
@@ -111,6 +111,7 @@ export default async function Shop() {
                   {Array.from({ length: line.of }, (_, i) => (
                     <i key={i} className={i < line.day ? s.slipDone : undefined} />
                   ))}
+                  <span className={s.slipCount}>day {line.day} of {line.of}</span>
                 </span>
               )}
               <Link href="/board">See the work &rarr;</Link>

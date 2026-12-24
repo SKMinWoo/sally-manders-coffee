@@ -300,6 +300,9 @@ export function Model({
 /** The name of the main file behind a part, without its folders. */
 export const fileOf = (k: FixtureKey) => xrayMap[k].code[0]?.path.split("/").pop();
 
+/** Where the back wall's top edge is over `x`, in the render's pixels: it runs straight, corner to corner. */
+const wallTop = (x: number) => Math.max(89, 89 + 0.2655 * (x - 1467));
+
 /**
  * An order's way through the model: a numbered bead at each stop, and a line drawn from one to the
  * next as the order gets there. The stop it has reached names what happened and how long it took.
@@ -336,7 +339,7 @@ function Trail({ stops, reached, meta, hot, onHot }: { stops: Stop[]; reached: n
             data-on={on ? "" : undefined}
             data-hot={lit ? "" : undefined}
             data-edge={x / W > 0.72 ? "end" : undefined}
-            style={{ left: pct(x, W), top: pct(y, H) }}
+            style={{ left: pct(x, W), top: pct(y, H), "--over": `${(((y - wallTop(x)) / W) * 100).toFixed(2)}cqw`, "--head": `${((y / W) * 100).toFixed(2)}cqw` } as CSSProperties}
             onPointerEnter={() => onHot(stop.key)}
             onPointerLeave={() => onHot(null)}
             aria-hidden="true"

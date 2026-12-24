@@ -19,6 +19,9 @@
   --night: #14110F; /* the shop after dark, behind the scenes */
 }
 
+/* the window's scrollbar, on the page's own paper: the browser's white one ran down it as a stripe */
+html { scrollbar-color: #1A161380 var(--cream); }
+
 /* arriving from the Study (or moving between pages), the browser morphs what it can; the opt-in
    itself is inline in layout.tsx, so it never misses the first frame */
 /* the Study's photo flies onto the model. It eases out and eases in: the old curve was front-loaded
@@ -78,7 +81,7 @@ html:active-view-transition-type(from-study)::view-transition-new(root) { mix-bl
 html:active-view-transition-type(landing)::view-transition-group(sally) { animation-duration: .6s; animation-timing-function: cubic-bezier(.45, 0, .35, 1); }
 html:active-view-transition-type(landing)::view-transition-old(sally) { animation-duration: .6s; }
 html:active-view-transition-type(landing)::view-transition-image-pair(sally) { animation: none; }
-html:active-view-transition-type(landing)::view-transition-new(root) { animation: sally-page .5s .2s ease-out both; }
+html:active-view-transition-type(landing)::view-transition-new(root) { animation: sally-page .55s .12s ease-in-out both; } /* a slow start: the page is busy as it arrives, and an ease-out's first drawn frame was already half there */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-image-pair(sally) { animation: none; }
 }

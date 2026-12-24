@@ -7,7 +7,7 @@
 .headline :global(.script) { display: block; margin-top: .1em; font-size: .5em; text-transform: none; color: var(--teal); text-shadow: .03em .04em 0 var(--black); }
 .lede > p:first-child { font-size: 16px; line-height: 1.5; }
 .lede > p:first-child a { color: var(--red); font-weight: 700; text-underline-offset: 3px; }
-.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+.cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
 .cta a {
   padding: 12px 20px 10px;
   border: 2px solid var(--black);
@@ -75,12 +75,27 @@
 .slipDays { display: flex; gap: 3px; }
 .slipDays i { width: 14px; height: 7px; border-radius: 2px; border: 1.5px solid var(--rule); }
 .slipDays .slipDone { background: var(--teal); border-color: var(--teal); }
+.slipCount { display: none; font: 600 12px/1 var(--font-cond), sans-serif; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; } /* narrower, the line itself says it */
 
 @media (min-width: 1001px) {
   .headline { font-size: clamp(34px, 2.8vw, 48px); }
   /* the shop's own name is the page's sign, so it's the biggest thing in the band */
   h1.headline { font-size: clamp(48px, 4.4vw, 68px); }
+  /* on one line, whatever the h1 grows to. The page's own colour glows behind it, so it shows only while the
+     lifting roof goes by underneath (front.module.css), which is a slate blue the teal was lost on */
+  h1.headline :global(.script) {
+    font-size: .46em;
+    text-shadow: .03em .04em 0 var(--black), 0 0 3px var(--cream), 0 0 5px var(--cream), 0 0 8px var(--cream), 0 0 12px var(--cream), 0 0 18px var(--cream);
+  }
   .lede > p:first-child { max-width: 60ch; }
+  /* the model gets whatever height the band leaves, so here the slip is a single line: the day goes with its ticks */
+  .slip { display: flex; align-items: center; gap: 4px 14px; max-width: 100%; margin-top: 20px; padding: 9px 16px 7px; }
+  .slipLine { font-size: 16.5px; }
+  .slipDay { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .slipDays { align-items: center; gap: 2px; }
+  .slipCount { display: inline; margin-left: 5px; }
+  .slipDays i { width: 9px; height: 6px; }
+  .slipFoot { flex: none; gap: 12px; margin: 0; padding: 0; border: 0; }
 }
 @media (max-width: 560px) {
   .figs { grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -103,5 +118,5 @@
   .checkrow { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* under the way in: what an order here is, before anyone places one */
-.pretend { margin-top: 8px; font-size: 13px; letter-spacing: .06em; color: #1A1613AA; }
+/* beside the way in: what an order here is, before anyone places one */
+.pretend { font-size: 13px; letter-spacing: .06em; color: #1A1613AA; }
