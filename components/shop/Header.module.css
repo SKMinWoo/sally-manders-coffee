@@ -35,8 +35,9 @@
 .switch a[aria-current="page"] { background: var(--red); }
 .switch a:not([aria-current]):hover { background: #F5EAD01F; }
 
+/* the hours go before the row has to squeeze its four parts */
+@media (max-width: 1160px) { .hours { display: none; } .switch { margin-left: auto; } }
 @media (max-width: 1000px) {
-  .hours { display: none; }
   .switch { margin-left: auto; }
 }
 @media (max-width: 860px) {

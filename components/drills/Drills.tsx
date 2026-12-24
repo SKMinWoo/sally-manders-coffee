@@ -12,32 +12,32 @@ const TRIES: { kind: Kind; title: string; say: string; rule: string; code: strin
   {
     kind: "twice",
     title: "Send an order twice",
-    say: "One latte, sent two times at the same moment, as a double tap would.",
-    rule: "Each check carries a key, and the database keeps one order per key.",
+    say: "One latte, sent two times at the same moment, as if you tapped twice by accident.",
+    rule: "Every order has its own number, and the shop keeps only one order per number.",
     code: "server/orders/place.ts",
     test: "server/orders/place.test.ts",
   },
   {
     kind: "rush",
     title: "Send twenty at once",
-    say: "Twenty separate orders from one visitor, all in flight together.",
-    rule: "Five in ten minutes. The limit is read with the ticket, so a burst can’t slip past it.",
+    say: "Twenty separate orders from one person, all at the same moment.",
+    rule: "One person can place five orders in ten minutes, however fast they send them.",
     code: "server/orders/repository.ts",
     test: "server/orders/place.test.ts",
   },
   {
     kind: "penny",
     title: "Pay a penny",
-    say: "A latte, with a price of one cent written into the request.",
-    rule: "A request may name items and amounts, nothing else. Prices come from the menu table.",
+    say: "A latte, with the price changed to one cent.",
+    rule: "You can only say what you want and how many. The shop looks up the price itself.",
     code: "server/orders/place.ts",
     test: "server/orders/place.test.ts",
   },
   {
     kind: "brief",
     title: "Make up a number",
-    say: "A line for the manager’s morning brief, as if the AI had written it. Edit it as you like.",
-    rule: "The writer may only name a figure, like {orders}. The database fills it in.",
+    say: "An AI writes the manager’s morning note. Pretend to be it, and slip in a number.",
+    rule: "The AI may never write a number. It writes {orders}, and the shop fills in the real one.",
     code: "server/brief/guard.ts",
     test: "server/brief/brief.test.ts",
   },
@@ -83,8 +83,8 @@ export function Drills() {
         <p className={`cond ${s.kicker}`}>Nothing here is staged</p>
         <h2 id="break-title" className={`block ${s.title}`}>Try to break it</h2>
         <p className={s.lede}>
-          Four attacks on the shop’s real ordering code. Each runs on the server when you press it, and Postgres is
-          counted afterwards. They’re kept off the shop’s own books.
+          Four ways to cheat the shop. Press one and it really happens, and the shop should say no. The slip shows what
+          you sent, what came back, and what was saved.
         </p>
       </div>
 
@@ -106,7 +106,7 @@ export function Drills() {
         {pending ? (
           <p className={s.waiting}>Sending it…</p>
         ) : !shown ? (
-          <p className={s.waiting}>Press one, and the server’s answer prints here.</p>
+          <p className={s.waiting}>Press one, and the shop’s answer prints here.</p>
         ) : (
           <Answer key={`${shown.kind}-${shown.sent}`} r={shown} />
         )}
@@ -154,7 +154,7 @@ function Answer({ r }: { r: Result }) {
             </ul>
           </dd>
         </div>
-        <div><dt>In Postgres</dt><dd><b>{plural(d.stored, "order")}</b> stored, of {d.times} sent, in {Math.round(d.ms)} ms</dd></div>
+        <div><dt>Saved</dt><dd><b>{plural(d.stored, "order")}</b> stored, of {d.times} sent, in {Math.round(d.ms)} ms</dd></div>
       </dl>
     </>
   );

@@ -69,3 +69,19 @@ export async function placeOrder(page: Page, items: string[]) {
   await page.getByRole("button", { name: "Put it on the rail" }).click();
   await page.waitForURL(/\/order\/[2-9a-z]{10}$/);
 }
+
+/** The home page once its script is running. The server sends each act's paper twice, for a wide screen
+ * and a narrow one, and the copy that isn't needed goes when the width is known: then it can be used. */
+export async function openHome(page: Page) {
+  await page.goto("/");
+  await expect(page.locator('[aria-label="Order one and follow it"]')).toHaveCount(1);
+}
+
+/** Brings an act of the home page on, 0 to 3: its tab, or on a narrow screen a scroll to its section. */
+export async function goToAct(page: Page, i: number) {
+  const act = page.locator(`[data-act="${i}"]`);
+  const tab = page.getByRole("navigation", { name: "The shop in four parts" }).getByRole("button").nth(i);
+  if (await tab.isVisible()) await tab.click();
+  else await act.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+  await expect(act).toHaveAttribute("data-on", "");
+}

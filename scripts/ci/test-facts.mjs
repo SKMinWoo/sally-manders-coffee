@@ -9,7 +9,12 @@ export default async function* testFacts(source) {
       if (data.skip || data.todo) skipped++;
       else passed++;
     }
-    if (type === "test:fail" && isTest) failed++;
+    // a todo is work not done yet: node:test runs it, reports its failure here, and passes the run, so
+    // counting it as failed told the back office of a failure CI never had
+    if (type === "test:fail" && isTest) {
+      if (data.todo) skipped++;
+      else failed++;
+    }
     // the run's own summary comes last and carries no file; per-file summaries do
     if (type === "test:summary" && !data.file) durationMs = Math.round(data.duration_ms);
   }
