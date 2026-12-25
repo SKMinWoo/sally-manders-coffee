@@ -13,7 +13,7 @@ export const Health = z
     status: z.enum(["ok", "degraded"]),
     time: z.iso.datetime({ offset: true }),
     today: ShopDate,
-    simulatorAhead: z.boolean().describe("Whether today and tomorrow are both written; false means the daily job missed"),
+    simulatorAhead: z.boolean().describe("Whether the days due are written: today, and tomorrow once the daily job has had its hour (by 4 or 5 am in Austin); false means it missed"),
     commit: z
       .string()
       .regex(/^[0-9a-f]{40}$/)

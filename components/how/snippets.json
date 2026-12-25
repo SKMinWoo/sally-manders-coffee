@@ -86,7 +86,7 @@
    {
     "start": 36,
     "end": 41,
-    "code": "export async function health(db: Db, now: Date, commit: string | null = process.env.VERCEL_GIT_COMMIT_SHA || null): Promise<ApiResult> {\n  const ahead = daysAhead(now);\n  const have = await writtenDays(db, ahead);\n  const simulatorAhead = ahead.every((d) => have.has(d));\n  return ok(Health, { status: simulatorAhead ? \"ok\" : \"degraded\", time: now.toISOString(), today: ahead[0]!, simulatorAhead, commit }, \"none\");\n}"
+    "code": "export async function health(db: Db, now: Date, commit: string | null = process.env.VERCEL_GIT_COMMIT_SHA || null): Promise<ApiResult> {\n  const ahead = daysAhead(now);\n  const have = await writtenDays(db, ahead);\n  const simulatorAhead = daysDue(now).every((d) => have.has(d));\n  return ok(Health, { status: simulatorAhead ? \"ok\" : \"degraded\", time: now.toISOString(), today: ahead[0]!, simulatorAhead, commit }, \"none\");\n}"
    }
   ]
  }

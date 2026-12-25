@@ -43,6 +43,16 @@ export function daysAhead(now: Date = new Date()): ShopDate[] {
   return [today, addDays(today, 1)];
 }
 
+/**
+ * The days that should be written by now. Tomorrow turns over at midnight in Austin, but the job that
+ * writes it runs at 09:00 UTC (vercel.json), and on Vercel's free plan at any minute of that hour. So
+ * until 10:00 UTC only today is due: a tomorrow still missing at 1 am is not a missed run.
+ */
+export function daysDue(now: Date = new Date()): ShopDate[] {
+  const [today, tomorrow] = daysAhead(now) as [ShopDate, ShopDate];
+  return now.getTime() < Date.parse(`${today}T10:00:00Z`) ? [today] : [today, tomorrow];
+}
+
 /** The last `n` days before today, oldest first, plus today and tomorrow. */
 export function backfillDays(n: number, now: Date = new Date()): ShopDate[] {
   const today = shopToday(now);

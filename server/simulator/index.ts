@@ -7,4 +7,4 @@ export { simulateDay, waitSeconds, type SimDay, type SimOrder } from "./day";
 export { capacityAt } from "./demand";
 export { BASE_STAFF_HOURS, isLeverId, LEVER_IDS, LEVERS, staffHours, TOPICS, tuning, type Lever, type LeverId, type Topic } from "./levers";
 export { leversOn, writtenDays } from "./repository";
-export { backfillDays, daysAhead, ensureDays, firstUnwritten, type LeverPlan } from "./run";
+export { backfillDays, daysAhead, daysDue, ensureDays, firstUnwritten, type LeverPlan } from "./run";

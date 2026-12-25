@@ -32,9 +32,15 @@ then a later migration removes it, on a line marked `-- contract-ok: <why>`.
 
 **Uptime** is probed once an hour from GitHub's runners (`.github/workflows/uptime.yml`). Down means
 no good answer from health twice, 20 s apart. Health reads the database, so a site cut off from Neon
-is down too. Once a day the report counts the last 30 days of probe runs from GitHub's record
+is down too. A health that answers "degraded" is not down: it means the daily job missed.
+Once a day the report counts the last 30 days of probe runs from GitHub's record
 (`scripts/ci/uptime.mjs`), not from the site's own: a site that was down can't fail to record it. A
 probe GitHub dropped or cancelled counts as neither up nor down.
+
+Health used to say "degraded" every night from midnight in Austin until the job ran at about 3 am, since
+tomorrow had turned over and wasn't written yet. The probe goes by the status code, so it would not have
+raised an alarm, but the home page told visitors the shop "needs a look". Tomorrow now counts as due only
+once the job has had its hour.
 
 ## Staying free
 
