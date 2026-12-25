@@ -18,6 +18,25 @@ export type BriefFigure = {
   source: string;
 };
 
+/** What each figure is, in the words the writer is given: part of the prompt, so the evals read it from here. */
+export const LABELS = {
+  weekday: "The day of the week the brief is about",
+  date: "The date the brief is about",
+  orders: "Orders over the whole day",
+  ordersChange: "Orders against the same weekday a week before",
+  takings: "Takings, before tax",
+  takingsChange: "Takings against the same weekday a week before",
+  averageCheck: "The average check",
+  typicalWait: "The typical wait, order to ready (the median)",
+  longestWaits: "The longest waits (the slowest one order in twenty)",
+  longestWaitsChange: "The longest waits against a week before",
+  busiestHour: "The busiest hour",
+  busiestHourOrders: "Orders in the busiest hour",
+  topItem: "What sold most",
+  topItemSold: "How many of it sold",
+  visitorOrders: "Orders placed by visitors to the site (the rest are simulated)",
+} as const;
+
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 /** The instant an Austin day is over: the first hour of the next one. */
@@ -53,21 +72,21 @@ export async function dayFigures(db: Db, day: ShopDate): Promise<BriefFigure[]> 
   const top = items[0];
 
   const all: (BriefFigure | null)[] = [
-    { key: "weekday", label: "The day of the week the brief is about", display: WEEKDAYS[weekdayOf(day)]!, source: summary },
-    { key: "date", label: "The date the brief is about", display: formatCheckDate(day), source: summary },
-    { key: "orders", label: "Orders over the whole day", display: count(d.orders), source: summary },
-    figure("ordersChange", "Orders against the same weekday a week before", change(d.orders, w.orders), lastWeek),
-    { key: "takings", label: "Takings, before tax", display: formatMoney(d.salesCents, { whole: true }), source: summary },
-    figure("takingsChange", "Takings against the same weekday a week before", change(d.salesCents, w.salesCents), lastWeek),
-    figure("averageCheck", "The average check", d.orders ? formatMoney(Math.round(d.salesCents / d.orders)) : null, summary),
-    figure("typicalWait", "The typical wait, order to ready (the median)", d.waitP50 === null ? null : formatWait(d.waitP50), summary),
-    figure("longestWaits", "The longest waits (the slowest one order in twenty)", d.waitP95 === null ? null : formatWait(d.waitP95), summary),
-    figure("longestWaitsChange", "The longest waits against a week before", change(d.waitP95, w.waitP95, true), lastWeek),
-    peak && { key: "busiestHour", label: "The busiest hour", display: clockHour(peak.hour), source: `${summary}/hours` },
-    peak && { key: "busiestHourOrders", label: "Orders in the busiest hour", display: count(peak.orders), source: `${summary}/hours` },
-    top ? { key: "topItem", label: "What sold most", display: top.name, source: `${summary}/items` } : null,
-    top ? { key: "topItemSold", label: "How many of it sold", display: count(top.qty), source: `${summary}/items` } : null,
-    { key: "visitorOrders", label: "Orders placed by visitors to the site (the rest are simulated)", display: count(d.visitorOrders), source: summary },
+    { key: "weekday", label: LABELS.weekday, display: WEEKDAYS[weekdayOf(day)]!, source: summary },
+    { key: "date", label: LABELS.date, display: formatCheckDate(day), source: summary },
+    { key: "orders", label: LABELS.orders, display: count(d.orders), source: summary },
+    figure("ordersChange", LABELS.ordersChange, change(d.orders, w.orders), lastWeek),
+    { key: "takings", label: LABELS.takings, display: formatMoney(d.salesCents, { whole: true }), source: summary },
+    figure("takingsChange", LABELS.takingsChange, change(d.salesCents, w.salesCents), lastWeek),
+    figure("averageCheck", LABELS.averageCheck, d.orders ? formatMoney(Math.round(d.salesCents / d.orders)) : null, summary),
+    figure("typicalWait", LABELS.typicalWait, d.waitP50 === null ? null : formatWait(d.waitP50), summary),
+    figure("longestWaits", LABELS.longestWaits, d.waitP95 === null ? null : formatWait(d.waitP95), summary),
+    figure("longestWaitsChange", LABELS.longestWaitsChange, change(d.waitP95, w.waitP95, true), lastWeek),
+    peak && { key: "busiestHour", label: LABELS.busiestHour, display: clockHour(peak.hour), source: `${summary}/hours` },
+    peak && { key: "busiestHourOrders", label: LABELS.busiestHourOrders, display: count(peak.orders), source: `${summary}/hours` },
+    top ? { key: "topItem", label: LABELS.topItem, display: top.name, source: `${summary}/items` } : null,
+    top ? { key: "topItemSold", label: LABELS.topItemSold, display: count(top.qty), source: `${summary}/items` } : null,
+    { key: "visitorOrders", label: LABELS.visitorOrders, display: count(d.visitorOrders), source: summary },
   ];
   return all.filter((f): f is BriefFigure => f !== null);
 }

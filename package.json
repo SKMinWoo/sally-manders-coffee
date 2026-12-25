@@ -17,6 +17,7 @@
     "check": "npm run typecheck && npm run lint && npm test",
     "xray": "node scripts/xray.mjs",
     "snippets": "node scripts/snippets.mjs",
+    "eval:brief": "tsx scripts/eval-brief.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "sim:backfill": "tsx scripts/backfill.ts",
