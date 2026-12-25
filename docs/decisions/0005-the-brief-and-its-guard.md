@@ -40,3 +40,14 @@ neither reporting, which only reads, nor the office.
   shown on /office rather than hidden, and a turned-back day still gets a correct brief.
 - The free tier can run out (429) or be busy (503). Those days fall back to the template too, and
   they're counted apart from the guard's refusals, so the figure for the guard means what it says.
+
+## Update, 2026-12-25
+
+The guard's list of number words had gaps: "hundreds", "a fifth" and "tripling" got through. It now
+turns back every spelling of a number up to 999, as a count, ordinal, fraction or plural, and a test
+goes through all of them. "First" and "second" are allowed beside "one", for "a second barista". It also turns
+back a sign or scale added to a figure ("{orders}k", "${takings}"), after a note on the board printed
+"$$1,861". All 21 briefs a model had written so far still pass.
+
+It still checks numbers, not sentences. What those 21 briefs got wrong in words is measured in
+[evals/brief](../../evals/brief/README.md): 7 of them pass every check there.
