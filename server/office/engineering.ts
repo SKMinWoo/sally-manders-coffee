@@ -104,7 +104,7 @@ function exportFigures(f: StoredFact | undefined, lines28: number, now: Date): F
   ];
 }
 
-/** Browser tests here against GM's Selenium suite, and the unit and API tests against GM's 300+. */
+/** Browser tests here against GM's Selenium suite, and the unit and API tests on their own (GM's 300+ was a test-case suite, not unit tests). */
 function testFigures(ui: StoredFact | undefined, unit: StoredFact | undefined): Figure[] {
   const out: Figure[] = [];
   if (ui) {
@@ -118,7 +118,7 @@ function testFigures(ui: StoredFact | undefined, unit: StoredFact | undefined): 
   }
   if (unit) {
     const t = unit.value as FactValue<"unit-tests">;
-    out.push(fromCi("Unit, repository and API tests (300+ at GM)", t.passed, t.failed ? `${n(t.passed)} passing, ${n(t.failed)} failing` : n(t.passed), unit));
+    out.push(fromCi("Unit, repository and API tests", t.passed, t.failed ? `${n(t.passed)} passing, ${n(t.failed)} failing` : n(t.passed), unit));
   }
   return out;
 }

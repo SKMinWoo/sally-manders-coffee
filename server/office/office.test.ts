@@ -201,7 +201,7 @@ test("ui-tests: the browser suite's tests, its runs and how they ended, beside t
   assert.equal(f.get("Browser tests here (100+ Selenium at GM)"), "35");
   assert.equal(f.get("Runs on desktop and phone, last main"), "68 passed, 1 flaky, 1 failed");
   assert.equal(f.get("The browser suite took"), "33 s");
-  assert.equal(f.get("Unit, repository and API tests (300+ at GM)"), "70");
+  assert.equal(f.get("Unit, repository and API tests"), "70");
   for (const bad of [{ ...value, projects: [] }, { ...value, projects: ["Desktop Chrome"] }, { ...value, passed: -1 }, { ...value, retries: 1 }]) {
     const b = { run: run(502), facts: [{ kind: "ui-tests", value: bad }] };
     assert.equal((await ingestCi(db, req(b), new Date(at), SECRET)).status, 422, JSON.stringify(bad));
