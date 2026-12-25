@@ -179,7 +179,7 @@ function aiFigures(b: BriefCounts, gap: StoredFact | undefined, now: Date): Figu
   return out;
 }
 
-/** 0.55 s at GM is a P95 in seconds; under a second the shop's read better in ms. */
+/** Seconds from a second up; under one, ms read better. */
 const latency = (ms: number) => (ms < 1000 ? `${n(ms)} ms` : `${(ms / 1000).toFixed(2)} s`);
 
 /** The load test's run, and its slowest endpoint. The rest of the endpoints are in the chart. */

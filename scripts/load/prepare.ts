@@ -1,7 +1,7 @@
 // Readies the load test's database: CI's Postgres, reached the way production reaches Neon, over
-// HTTP through Neon's proxy (docs/decisions/0006). Waits for the proxy, applies the migrations,
-// then writes a month of simulated days and yesterday's brief, as the shop has in production, and
-// records the size in load-results/seed.json.
+// HTTP, through the relay (docs/decisions/0009). Waits for the relay, applies the migrations, then
+// writes a fortnight of the board's mornings, a month of simulated days and yesterday's brief, as the
+// shop has in production, and records the size in load-results/seed.json.
 //   DATABASE_URL=postgres://postgres:postgres@db.localtest.me:5432/main npx tsx scripts/load/prepare.ts
 // SHOP_FROZEN_AT, if set, fixes "today", so every run seeds and then reads the same shop.
 
@@ -13,6 +13,7 @@ import { orders } from "@/server/platform/db/schema";
 import { now } from "@/server/platform/clock";
 import { backfillDays, ensureDays } from "@/server/simulator";
 import { writeBrief } from "@/server/brief";
+import { rehearse } from "@/server/board";
 
 const DAYS = 30;
 
@@ -35,13 +36,14 @@ async function main() {
   await migrate(shop as never, { migrationsFolder: "./drizzle" });
   const days = backfillDays(DAYS, now());
   const t = performance.now();
-  const report = await ensureDays(shop, days);
+  await rehearse(shop, now()); // the board's calls, and the days they shaped; first, as it wants an empty database
+  await ensureDays(shop, days); // the rest of the month before them
   await writeBrief(shop, now()); // the template: the load test never calls the model
   const count = await shop.$count(orders);
   // what the load test reads against, for its figure (scripts/ci/load-facts.mjs)
   mkdirSync("load-results", { recursive: true });
   writeFileSync("load-results/seed.json", JSON.stringify({ days: days.length, orders: count }));
-  console.log(`Seeded ${days[0]} to ${days.at(-1)}: ${report.written.length} days, ${count} orders, in ${((performance.now() - t) / 1000).toFixed(1)} s`);
+  console.log(`Seeded ${days[0]} to ${days.at(-1)}: ${days.length} days, ${count} orders, in ${((performance.now() - t) / 1000).toFixed(1)} s`);
 }
 
 main().catch((err: unknown) => {

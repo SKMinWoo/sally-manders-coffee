@@ -86,7 +86,7 @@ export const FACT_KINDS = {
   }),
   /**
    * The load test on main (load/shop.jmx, scripts/ci/load-facts.mjs): JMeter's visitors against the
-   * built app and a seeded Postgres reached through Neon's proxy. Each endpoint slowest at P95 first.
+   * built app and a seeded Postgres reached over HTTP. Each endpoint slowest at P95 first.
    */
   "load-test": z.strictObject({
     requests: Count,

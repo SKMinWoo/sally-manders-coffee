@@ -38,9 +38,9 @@ export async function shopDb(): Promise<Db> {
 }
 
 /**
- * The host name of a Postgres behind Neon's own proxy, run locally: the load test's (see
- * docs/decisions/0006). *.localtest.me is public DNS for 127.0.0.1, so the driver can be pointed at
- * plain HTTP on the proxy's port. Any other host is Neon, and keeps the driver's own endpoint.
+ * The host name of a local Postgres that answers over HTTP as Neon does: the load test's, behind
+ * its relay (docs/decisions/0009). *.localtest.me is public DNS for 127.0.0.1, so the driver can be
+ * pointed at plain HTTP on the relay's port. Any other host is Neon, and keeps the driver's own endpoint.
  */
 export const LOCAL_NEON_HOST = "db.localtest.me";
 

@@ -21,7 +21,7 @@
    },
    {
     "path": "server/office/office.test.ts",
-    "count": 17
+    "count": 18
    },
    {
     "path": "e2e/docs.spec.ts",
@@ -157,7 +157,7 @@
    },
    {
     "path": "server/office/office.test.ts",
-    "count": 17
+    "count": 18
    },
    {
     "path": "e2e/behind.spec.ts",
@@ -191,7 +191,7 @@
   "code": [
    {
     "path": ".github/workflows/ci.yml",
-    "lines": 185
+    "lines": 328
    }
   ],
   "tests": [
@@ -209,7 +209,7 @@
    },
    {
     "path": "server/platform/db/client.ts",
-    "lines": 47
+    "lines": 62
    }
   ],
   "tests": [
@@ -231,7 +231,7 @@
    },
    {
     "path": "server/office/office.test.ts",
-    "count": 17
+    "count": 18
    },
    {
     "path": "server/orders/place.test.ts",
@@ -243,7 +243,7 @@
    },
    {
     "path": "server/platform/db/client.test.ts",
-    "count": 3
+    "count": 4
    },
    {
     "path": "server/reporting/export/export.test.ts",
@@ -268,7 +268,29 @@
   "tests": []
  },
  "dining": {
-  "code": [],
-  "tests": []
+  "code": [
+   {
+    "path": "load/shop.jmx",
+    "lines": 247
+   },
+   {
+    "path": "scripts/ci/load-facts.mjs",
+    "lines": 126
+   },
+   {
+    "path": "scripts/load/neon-relay.mjs",
+    "lines": 68
+   }
+  ],
+  "tests": [
+   {
+    "path": "scripts/ci/load-facts.test.mjs",
+    "count": 5
+   },
+   {
+    "path": "scripts/load/neon-relay.test.mjs",
+    "count": 4
+   }
+  ]
  }
 }
