@@ -56,15 +56,19 @@ export const FACTORS: Factor[] = [
       { label: "The tests' database", path: "server/platform/db/test-db.ts" },
       { label: "The model, attached by GEMINI_API_KEY", path: "server/brief/model.ts" },
     ],
-    gap: "PGlite is real Postgres, but not Neon's HTTP driver; a behaviour only that driver has would only show up on a preview deployment.",
+    gap: "PGlite is real Postgres, but isn't reached over Neon's HTTP driver. The load test runs the app on that driver, against a relay, so a behaviour only Neon itself has would still show up first on a preview deployment.",
   },
   {
     n: 5,
     name: "Build, release, run",
     asks: "Keep building, releasing and running strictly apart.",
-    here: "next build makes an immutable build; Vercel releases it as a deployment with its own URL, and a deployment never changes once made. Rolling back is pointing production at an earlier one.",
-    evidence: [{ label: "The build step in CI", path: ".github/workflows/ci.yml" }],
-    gap: "Migrations are still run by hand before a release that needs one. Exhibit 8 puts them in the pipeline, between the checks and the deploy.",
+    here: "next build makes an immutable build; Vercel releases it as a deployment with its own URL, and a deployment never changes once made. The site moves onto it only when it is ready, and a job watches from outside as it does. Rolling back is pointing production at an earlier one.",
+    evidence: [
+      { label: "The build step in CI", path: ".github/workflows/ci.yml" },
+      { label: "The release, watched", path: ".github/workflows/deploy.yml" },
+      { label: "Why each migration only expands", path: "docs/decisions/0007-zero-downtime-deploys.md" },
+    ],
+    gap: "Migrations are still run by hand, before the merge that needs them. CI makes sure each is safe to run that early; it doesn't run it.",
   },
   {
     n: 6,
@@ -91,7 +95,7 @@ export const FACTORS: Factor[] = [
     asks: "Scale out by running more processes.",
     here: "Vercel runs as many function instances as traffic needs. Because nothing is kept in a process, a second instance needs no coordination with the first.",
     evidence: [{ label: "The handlers: plain functions", path: "server/api/v1.ts" }],
-    gap: "The shop's traffic has never needed more than one instance, so this is by design, not measured. Exhibit 7's load test is where it gets measured.",
+    gap: "The shop's traffic has never needed more than one instance, so a second one is by design, not measured: exhibit 3's load test runs a single process.",
   },
   {
     n: 9,

@@ -59,7 +59,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     key: "clock", title: "The clock", tech: "An uptime probe", claim: "zero-downtime", figure: 0,
-    blurb: "Not built yet: a probe that will check the shop on a schedule and keep every answer.",
+    blurb: "Once an hour a machine at GitHub asks the shop if it’s up, database included, and keeps every answer. Another watches each new version go live, asking every second, so a visitor cut off would be counted.",
   },
   {
     key: "van", title: "The truck", tech: "Deploys", claim: "aks", figure: 0,
@@ -71,7 +71,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     key: "dining", title: "The dining room", tech: "A load test", claim: "performance", figure: 0,
-    blurb: "Not on main yet: a load test run in CI. Each seat stands for a database connection.",
+    blurb: "JMeter sends twenty visitors through every page and the API for three minutes, against a copy built in CI, never the live shop. Each seat stands for a database connection.",
     links: [{ label: "What the test found", href: "/office#performance" }],
   },
 ];

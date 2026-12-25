@@ -84,6 +84,52 @@ export const FACT_KINDS = {
     heapPeakMb: z.number().nonnegative().max(4096),
     baseline: z.strictObject({ days: Count, rows: Count, heapPeakMb: z.number().nonnegative().max(4096) }),
   }),
+  /**
+   * The load test on main (load/shop.jmx, scripts/ci/load-facts.mjs): JMeter's visitors against the
+   * built app and a seeded Postgres reached over HTTP. Each endpoint slowest at P95 first.
+   */
+  "load-test": z.strictObject({
+    requests: Count,
+    errors: Count,
+    durationMs: Count,
+    users: Count,
+    /** the pace JMeter was held to, in requests a minute */
+    perMinute: Count,
+    p95Ms: Count,
+    p99Ms: Count,
+    seed: z.strictObject({ days: Count, orders: Count }),
+    endpoints: z
+      .array(
+        z.strictObject({
+          name: z.string().regex(/^GET \/[A-Za-z0-9/{}._-]*( \([a-z ]{1,24}\))?$/),
+          requests: Count,
+          errors: Count,
+          p50Ms: Count,
+          p95Ms: Count,
+          p99Ms: Count,
+          maxMs: Count,
+        }),
+      )
+      .min(1)
+      .max(24),
+  }),
+  /**
+   * One production deploy of main (scripts/deploy/watch.mjs): the migrations checked to only expand
+   * the schema, the push to the live site answering with this commit, the health probe kept up
+   * through the switch (requests, those that failed, the longest wait between two good answers),
+   * and the smoke checks on the live site after.
+   */
+  deploy: z.strictObject({
+    migrations: Count,
+    liveMs: Count,
+    probe: z.strictObject({ requests: Count.min(1), failed: Count, longestGapMs: Count }),
+    smoke: z.strictObject({ checks: Count.min(1), passed: Count }),
+  }),
+  /**
+   * The uptime probe (.github/workflows/uptime.yml), every hour from GitHub's runners: how
+   * many probes ran over how many days, and how many found the site down.
+   */
+  uptime: z.strictObject({ days: Count.max(31), probes: Count.min(1), failed: Count }),
   /** The domain boundaries (eslint-rules/boundaries.mjs) applied to every import in the repository. */
   boundaries: z.strictObject({
     modules: Count,

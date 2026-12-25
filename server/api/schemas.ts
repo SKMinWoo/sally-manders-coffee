@@ -13,7 +13,12 @@ export const Health = z
     status: z.enum(["ok", "degraded"]),
     time: z.iso.datetime({ offset: true }),
     today: ShopDate,
-    simulatorAhead: z.boolean().describe("Whether today and tomorrow are both written; false means the daily job missed"),
+    simulatorAhead: z.boolean().describe("Whether the days due are written: today, and tomorrow once the daily job has had its hour (by 4 or 5 am in Austin); false means it missed"),
+    commit: z
+      .string()
+      .regex(/^[0-9a-f]{40}$/)
+      .nullable()
+      .describe("The commit this deployment was built from, so a deploy can tell when it has gone live; null off Vercel"),
   })
   .meta({ id: "Health" });
 
@@ -71,6 +76,16 @@ export const Figure = z
   })
   .meta({ id: "Figure" });
 
+export const Chart = z
+  .object({
+    title: z.string(),
+    bars: z.array(z.object({ label: z.string(), value: z.number(), display: z.string() })),
+    runUrl: z.url().describe("The GitHub Actions run that measured every bar"),
+    sha: z.string().regex(/^[0-9a-f]{40}$/),
+    measuredAt: z.iso.datetime({ offset: true }),
+  })
+  .meta({ id: "Chart" });
+
 export const Claim = z
   .object({
     id: z.string(),
@@ -81,6 +96,7 @@ export const Claim = z
     status: z.enum(["running", "coming"]),
     code: z.array(z.object({ label: z.string(), url: z.url() })),
     figures: z.array(Figure).describe("Empty until the twin has measured something"),
+    chart: Chart.nullable().describe("One measure across several things, as the card charts it; null for most claims"),
   })
   .meta({ id: "Claim" });
 

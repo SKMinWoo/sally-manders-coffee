@@ -28,8 +28,8 @@ test("the model: letters only in the last act, one per running part, and each on
   const model = page.getByRole("region", { name: "The model" });
   await expect(model.locator("button[data-key]")).toHaveCount(0);
   await goToAct(page, 3);
-  // ten of the thirteen parts run; the three still coming have only their dashed lines in the list
-  await expect(model.locator("button[data-key]")).toHaveCount(10);
+  // twelve of the thirteen parts run; the one still coming has only its dashed line in the list
+  await expect(model.locator("button[data-key]")).toHaveCount(12);
   // a first visit lifts the roof (a beat, then 1.6s), and the beads take no pointer until it's off
   await expect(model.locator('[data-roof="off"]')).toHaveCount(1);
 

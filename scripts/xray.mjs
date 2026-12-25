@@ -22,9 +22,9 @@ export const FILES = {
   cabinet: { code: ["server/reporting/export/xlsx.ts", "server/reporting/export/sales.ts"], ui: ["e2e/behind.spec.ts"] },
   certificate: { code: [".github/workflows/ci.yml"], ui: ["e2e/visual.spec.ts"] },
   pantry: { code: ["server/platform/db/schema.ts", "server/platform/db/client.ts"], ui: [] },
-  clock: { code: [], ui: [] },
+  clock: { code: [".github/workflows/uptime.yml", "scripts/ci/uptime.mjs", "scripts/deploy/watch.mjs", "scripts/ci/expand-only.mjs"], ui: [] },
   van: { code: [], ui: [] },
-  dining: { code: [], ui: [] },
+  dining: { code: ["load/shop.jmx", "scripts/ci/load-facts.mjs", "scripts/load/neon-relay.mjs"], ui: [] },
 };
 
 const read = (f) => readFileSync(f, "utf8").replace(/\r\n/g, "\n");
@@ -55,7 +55,7 @@ function reaches(test) {
 }
 
 export function build() {
-  const units = ["app", "lib", "server"].flatMap(walk).filter((f) => f.endsWith(".test.ts")).sort();
+  const units = ["app", "lib", "scripts", "server"].flatMap(walk).filter((f) => /\.test\.(ts|mjs)$/.test(f)).sort();
   const reach = new Map(units.map((t) => [t, reaches(t)]));
   return Object.fromEntries(
     Object.entries(FILES).map(([key, { code, ui }]) => {

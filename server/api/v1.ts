@@ -6,7 +6,7 @@ import { isShopDate, shopToday, type ShopDate } from "@/lib/time";
 import type { Db } from "@/server/platform/db/client";
 import { listMenu } from "@/server/menu";
 import { daySummary, itemsSold, ordersByHour } from "@/server/reporting";
-import { daysAhead, writtenDays } from "@/server/simulator";
+import { daysAhead, daysDue, writtenDays } from "@/server/simulator";
 import { engineering as engineeringReport } from "@/server/office";
 import { latestBrief, parts } from "@/server/brief";
 import { problem, type ApiResult } from "@/server/platform/http";
@@ -32,11 +32,12 @@ function resolveDay(param: string, now: Date): ShopDate | ApiResult {
   return date;
 }
 
-export async function health(db: Db, now: Date): Promise<ApiResult> {
+/** `commit` is the build's own commit on Vercel, which the deploy watches for (scripts/deploy/watch.mjs). */
+export async function health(db: Db, now: Date, commit: string | null = process.env.VERCEL_GIT_COMMIT_SHA || null): Promise<ApiResult> {
   const ahead = daysAhead(now);
   const have = await writtenDays(db, ahead);
-  const simulatorAhead = ahead.every((d) => have.has(d));
-  return ok(Health, { status: simulatorAhead ? "ok" : "degraded", time: now.toISOString(), today: ahead[0]!, simulatorAhead }, "none");
+  const simulatorAhead = daysDue(now).every((d) => have.has(d));
+  return ok(Health, { status: simulatorAhead ? "ok" : "degraded", time: now.toISOString(), today: ahead[0]!, simulatorAhead, commit }, "none");
 }
 
 export async function menu(db: Db): Promise<ApiResult> {

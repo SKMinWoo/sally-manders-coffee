@@ -8,7 +8,7 @@ test("every built part names its file and its tests, with a speed for the ones t
   await goToAct(page, 3);
   const x = page.getByRole("region", { name: "The code behind each part" });
   await expect(x.getByRole("listitem")).toHaveCount(13);
-  await expect(x.getByRole("listitem").filter({ hasText: "not built yet" })).toHaveCount(3);
+  await expect(x.getByRole("listitem").filter({ hasText: "not built yet" })).toHaveCount(1);
   await expect(x.getByRole("link", { name: "place.ts" })).toHaveAttribute("href", /\/blob\/[^/]+\/server\/orders\/place\.ts$/);
   await expect(x).toContainText(/\d ms\s*round trip to Postgres/);
   await expect(x).toContainText(/\d ms\s*from your browser/);

@@ -3,7 +3,7 @@
   "code": [
    {
     "path": "server/api/v1.ts",
-    "lines": 180
+    "lines": 181
    },
    {
     "path": "server/api/openapi.ts",
@@ -13,7 +13,7 @@
   "tests": [
    {
     "path": "server/api/v1.test.ts",
-    "count": 9
+    "count": 10
    },
    {
     "path": "server/board/board.test.ts",
@@ -21,7 +21,7 @@
    },
    {
     "path": "server/office/office.test.ts",
-    "count": 17
+    "count": 19
    },
    {
     "path": "e2e/docs.spec.ts",
@@ -145,7 +145,7 @@
   "tests": [
    {
     "path": "server/api/v1.test.ts",
-    "count": 9
+    "count": 10
    },
    {
     "path": "server/board/board.test.ts",
@@ -157,7 +157,7 @@
    },
    {
     "path": "server/office/office.test.ts",
-    "count": 17
+    "count": 19
    },
    {
     "path": "e2e/behind.spec.ts",
@@ -191,7 +191,7 @@
   "code": [
    {
     "path": ".github/workflows/ci.yml",
-    "lines": 185
+    "lines": 328
    }
   ],
   "tests": [
@@ -209,13 +209,13 @@
    },
    {
     "path": "server/platform/db/client.ts",
-    "lines": 47
+    "lines": 62
    }
   ],
   "tests": [
    {
     "path": "server/api/v1.test.ts",
-    "count": 9
+    "count": 10
    },
    {
     "path": "server/board/board.test.ts",
@@ -231,7 +231,7 @@
    },
    {
     "path": "server/office/office.test.ts",
-    "count": 17
+    "count": 19
    },
    {
     "path": "server/orders/place.test.ts",
@@ -243,7 +243,7 @@
    },
    {
     "path": "server/platform/db/client.test.ts",
-    "count": 3
+    "count": 4
    },
    {
     "path": "server/reporting/export/export.test.ts",
@@ -260,15 +260,67 @@
   ]
  },
  "clock": {
-  "code": [],
-  "tests": []
+  "code": [
+   {
+    "path": ".github/workflows/uptime.yml",
+    "lines": 58
+   },
+   {
+    "path": "scripts/ci/uptime.mjs",
+    "lines": 53
+   },
+   {
+    "path": "scripts/deploy/watch.mjs",
+    "lines": 136
+   },
+   {
+    "path": "scripts/ci/expand-only.mjs",
+    "lines": 80
+   }
+  ],
+  "tests": [
+   {
+    "path": "scripts/ci/expand-only.test.mjs",
+    "count": 4
+   },
+   {
+    "path": "scripts/ci/uptime.test.mjs",
+    "count": 2
+   },
+   {
+    "path": "scripts/deploy/watch.test.mjs",
+    "count": 4
+   }
+  ]
  },
  "van": {
   "code": [],
   "tests": []
  },
  "dining": {
-  "code": [],
-  "tests": []
+  "code": [
+   {
+    "path": "load/shop.jmx",
+    "lines": 247
+   },
+   {
+    "path": "scripts/ci/load-facts.mjs",
+    "lines": 126
+   },
+   {
+    "path": "scripts/load/neon-relay.mjs",
+    "lines": 68
+   }
+  ],
+  "tests": [
+   {
+    "path": "scripts/ci/load-facts.test.mjs",
+    "count": 5
+   },
+   {
+    "path": "scripts/load/neon-relay.test.mjs",
+    "count": 4
+   }
+  ]
  }
 }

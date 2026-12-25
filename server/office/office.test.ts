@@ -292,6 +292,90 @@ test("ai-adoption: briefs counted live, the guard's refusals apart, and CI's tes
   }
 });
 
+test("the load test: the run, the slowest endpoint, and every endpoint charted slowest first", async () => {
+  const at = NOON.getTime() + 900_000;
+  const ep = (name: string, p95Ms: number) => ({ name, requests: 1400, errors: 0, p50Ms: 40, p95Ms, p99Ms: p95Ms + 30, maxMs: p95Ms + 200 });
+  const value = {
+    requests: 18_000,
+    errors: 0,
+    durationMs: 180_400,
+    users: 20,
+    perMinute: 6000,
+    p95Ms: 212,
+    p99Ms: 640,
+    seed: { days: 30, orders: 9123 },
+    endpoints: [ep("GET /api/v1/exports/sales (a week)", 1840), ep("GET /api/v1/days/{date}/items", 310), ep("GET /", 95)],
+  };
+  assert.equal((await ingestCi(db, req({ run: run(901), facts: [{ kind: "load-test", value }] }), new Date(at), SECRET)).status, 201);
+  const e = Engineering.parse((await engineering(db, new Date(at + 60_000))).body);
+  const c = e.claims.find((x) => x.id === "performance")!;
+  assert.equal(c.status, "running");
+  const f = new Map(c.figures.map((x) => [x.label, x.display]));
+  assert.equal(f.get("Requests in the last run, 20 visitors over 180 s, 99.8 a second (~26K a run at GM)"), "18,000");
+  assert.equal(f.get("Read against 9,123 orders, 30 days of the shop"), "No errors");
+  assert.equal(f.get("P95, every request"), "212 ms");
+  assert.equal(f.get("Slowest at P95: GET /api/v1/exports/sales (a week)"), "1.84 s");
+  assert.deepEqual(
+    c.chart?.bars.map((b) => [b.label, b.display]),
+    [["GET /api/v1/exports/sales (a week)", "1.84 s"], ["GET /api/v1/days/{date}/items", "310 ms"], ["GET /", "95 ms"]],
+  );
+  assert.equal(c.chart?.runUrl, `https://github.com/${REPO}/actions/runs/901`);
+  assert.equal(e.claims.find((x) => x.id === "full-stack")!.chart, null, "only the load test draws a chart");
+
+  for (const bad of [
+    { ...value, endpoints: [] },
+    { ...value, p95Ms: 21.5 },
+    { ...value, endpoints: [{ ...ep("POST /order", 10) }] },
+    { ...value, endpoints: [{ ...ep("GET /<script>", 10) }] },
+    { ...value, seed: { days: 30 } },
+  ]) {
+    const b = { run: run(902), facts: [{ kind: "load-test", value: bad }] };
+    assert.equal((await ingestCi(db, req(b), new Date(at), SECRET)).status, 422, JSON.stringify(bad));
+  }
+});
+
+test("deploys: every one counted, the last switch and smoke test shown, and uptime never rounded up", async () => {
+  const at = NOON.getTime() + 1_200_000;
+  const deploy = (failed: number, passed = 10) => ({
+    migrations: 6,
+    liveMs: 94_400,
+    probe: { requests: 156, failed, longestGapMs: failed ? 4_200 : 1_010 },
+    smoke: { checks: 10, passed },
+  });
+  // three deploys: one dropped two requests, one failed a smoke check, the last went out clean
+  for (const [id, value] of [[911, deploy(2)], [912, deploy(0, 9)], [913, deploy(0)]] as const)
+    assert.equal((await ingestCi(db, req({ run: run(id), facts: [{ kind: "deploy", value }] }), new Date(at + id), SECRET)).status, 201);
+  const uptime = { days: 30, probes: 718, failed: 1 };
+  assert.equal((await ingestCi(db, req({ run: run(914), facts: [{ kind: "uptime", value: uptime }] }), new Date(at), SECRET)).status, 201);
+
+  const e = Engineering.parse((await engineering(db, new Date(at + 60_000))).body);
+  const c = e.claims.find((x) => x.id === "zero-downtime")!;
+  assert.equal(c.status, "running");
+  assert.deepEqual(
+    c.figures.map((x) => [x.label, x.display, x.source]),
+    [
+      ["Uptime, 718 probes over 30 days", "99.86%", "ci"],
+      ["Deploys watched, and those that went live without a failed request or check", "1 of 3", "live"],
+      ["Requests failed while the last deploy switched over, asked every second (longest wait 1.01 s)", "0 of 156", "ci"],
+      ["Push to live", "1 min 34 s", "ci"],
+      ["Smoke checks on the live site after", "10 of 10", "ci"],
+      ["Migrations so far, each one checked to only add to the schema", "6", "ci"],
+    ],
+  );
+  assert.equal(c.figures[2]!.runUrl, `https://github.com/${REPO}/actions/runs/913`, "the last deploy, not the first");
+
+  for (const [kind, bad] of [
+    ["deploy", { ...deploy(0), probe: { requests: 0, failed: 0, longestGapMs: 0 } }],
+    ["deploy", { ...deploy(0), liveMs: -1 }],
+    ["deploy", { ...deploy(0), smoke: { checks: 10 } }],
+    ["uptime", { ...uptime, days: 45 }],
+    ["uptime", { ...uptime, probes: 0 }],
+  ] as const) {
+    const b = { run: run(915), facts: [{ kind, value: bad }] };
+    assert.equal((await ingestCi(db, req(b), new Date(at), SECRET)).status, 422, JSON.stringify(bad));
+  }
+});
+
 test("every file a claim or a factor points at is in the repository", () => {
   const paths = [
     ...CLAIMS.flatMap((c) => c.code.map((x) => x.path)),
