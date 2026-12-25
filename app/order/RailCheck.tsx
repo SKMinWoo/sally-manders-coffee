@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { GuestCheck, type CheckLine } from "@/components/shop/GuestCheck";
 import s from "./order.module.css";
 
@@ -29,11 +30,20 @@ export function RailCheck({
   className?: string;
 }) {
   const items = lines.reduce((n, l) => n + l.qty, 0);
+  // One key per check, sent with every try at it, so a retry can't place it twice. A changed check is
+  // a new one, and so is the next check after this one goes up (the drawer empties it). The field is
+  // filled as the form is sent, because React empties a form's fields after each action.
+  const key = useRef("");
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    key.current = crypto.randomUUID?.() ?? "";
+  }, [payload]);
   return (
-    <form action={action} className={`${s.form} ${className ?? ""}`}>
+    <form action={action} onSubmit={() => { field.current!.value = key.current; }} className={`${s.form} ${className ?? ""}`}>
       <div className={`steel-rail ${s.rail}`} aria-hidden="true" />
       <GuestCheck ticket="A-··" date={date} ready={ready} lines={lines} onStep={onStep} empty="Tap the board to add" />
       <input type="hidden" name="lines" value={payload} />
+      <input ref={field} type="hidden" name="key" defaultValue="" />
       <button className={s.go} type="submit" disabled={!items || pending}>
         {pending ? "Hanging it up…" : "Put it on the rail"}
       </button>

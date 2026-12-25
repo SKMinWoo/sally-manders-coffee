@@ -35,8 +35,9 @@
 .switch a[aria-current="page"] { background: var(--red); }
 .switch a:not([aria-current]):hover { background: #F5EAD01F; }
 
+/* the hours go before the row has to squeeze its four parts */
+@media (max-width: 1160px) { .hours { display: none; } .switch { margin-left: auto; } }
 @media (max-width: 1000px) {
-  .hours { display: none; }
   .switch { margin-left: auto; }
 }
 @media (max-width: 860px) {
@@ -47,7 +48,8 @@
 
 /* a phone: the lockup and the switch share one row, with the switch's short labels */
 @media (max-width: 560px) {
-  .backNote { display: none; }
+  /* a phone keeps the purpose line, in short, so nobody mistakes the demo for a café */
+  .backNote { font-size: 11px; white-space: normal; line-height: 1.3; }
   /* four parts in the switch since the work got its page: the lockup and the switch's padding scale
      with the screen, so the row fits from a small phone up, and nothing gives up a word */
   .bar { flex-wrap: nowrap; gap: 8px; }

@@ -2,11 +2,12 @@
 
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Walk, World } from "@/lib/footfall";
-import { FIXTURES, type Fixture, type FixtureKey } from "./fixtures";
+import { FIXTURES, letterOf, type Fixture, type FixtureKey } from "./fixtures";
 import { GuestsLayer, type FootfallState } from "./Guests";
 import type { Occluders, PegMeta } from "./pegs";
+import { LEAVE_EVENT, type Leave } from "./leave";
 import { ROOF_COOKIE } from "./roof";
 import { ExhibitVisual } from "@/components/office/ExhibitVisual";
 import type { Visual } from "@/server/office";
@@ -44,7 +45,7 @@ export interface FixtureClaim {
   visual: Visual | null;
 }
 
-/** "guests": the lamp on, nothing pinned. "built": the lamp off and every fixture's bead out. */
+/** "guests": the lamp on, no beads. "built": the lamp off and every fixture's bead out. */
 export type View = "guests" | "built";
 
 const pct = (v: number, of: number) => `${((100 * v) / of).toFixed(3)}%`;
@@ -55,6 +56,9 @@ export function Model({
   dark,
   roof,
   closed,
+  shade,
+  front,
+  frontShade,
   lift,
   view,
   picked,
@@ -63,14 +67,32 @@ export function Model({
   onHot,
   coming,
   footfall,
+  over,
+  shot,
 }: {
   meta: Meta;
   beauty: StaticImageData;
-  /** the same set with the reading lamp off, only its own bulbs lit: "How it's built" */
+  /** the same set with the reading lamp off, only its own bulbs lit: "Under the hood" */
   dark: StaticImageData;
   roof: StaticImageData;
-  /** the whole set, roof on, cropped from the Study's cut-out (portfolio scene.py --closed) */
+  /** the whole set, roof on: beauty + shade + roof composed into one picture (art/cutaway/closed.mjs);
+   *  the portfolio's Study zooms in on a byte copy of it (public/study/shop-closed.webp) */
   closed: StaticImageData;
+  /**
+   * What the roof shades while it is on: the set in this page's own light with the roof's shadow
+   * on the deck, the van and the rooms, the roof itself left out (cutaway.py's shade pass). The page
+   * stacks beauty, this and the roof, which is exactly `closed`, so the swap at the lift changes no
+   * pixel; then the shadow lets go as the roof rises, and only then.
+   */
+  shade: StaticImageData;
+  /**
+   * What stands in front of the roof and was cut out of it: the street lamp and its post, the sandwich
+   * board and the truck's roof (art/cutaway/front.mjs). The roof is whole, so these go over it while it
+   * lifts: `frontShade` as they look under the roof's shadow, crossing to `front` as that shadow lets
+   * go. Beauty, shade, roof and `frontShade` are still exactly `closed`.
+   */
+  front: StaticImageData;
+  frontShade: StaticImageData;
   /** arrive roofed and lift it off (decided on the server: see roof.ts) */
   lift: boolean;
   view: View;
@@ -82,9 +104,15 @@ export function Model({
   /** the parts not running yet, whose beads are dashed */
   coming: readonly FixtureKey[];
   footfall: FootfallState;
+  /** laid over the set and moving with it: the shop at night, while an order is followed (components/journey) */
+  over: ReactNode;
+  /** on a phone, the half of the shop to stand closer to while a part in it is told */
+  shot: "counter" | "back" | undefined;
 }) {
   const [W, H] = meta.size;
-  const [roofState, setRoof] = useState<"on" | "lifting" | "off">(lift ? "on" : "off");
+  const [roofState, setRoof] = useState<"on" | "lifting" | "off" | "closing" | "lowering">(lift ? "on" : "off");
+  const stage = useRef<HTMLDivElement>(null);
+  const leaving = useRef<Leave | null>(null);
 
   useEffect(() => {
     if (!lift) return;
@@ -112,12 +140,57 @@ export function Model({
     };
   }, [lift]);
 
+  const hand = useCallback(() => {
+    const el = stage.current, r = el?.getBoundingClientRect();
+    const src = el?.querySelector<HTMLImageElement>("img[data-arrives]")?.currentSrc;
+    requestAnimationFrame(() => leaving.current?.(r && src ? { x: r.left, y: r.top, w: r.width, h: r.height, img: src } : null));
+  }, []);
+
+  // Leaving for the résumé (components/shop/BackLink.tsx), the roof goes back on, and once the set stands closed the
+  // résumé is told where it is and which picture it wears, so its camera starts from this very model. Out of view, or
+  // with the roof still in the air, the link just goes.
+  useEffect(() => {
+    const go = (e: Event) => {
+      const el = stage.current, r = el?.getBoundingClientRect();
+      if (!r || leaving.current || roofState === "lifting" || r.bottom < r.height * 0.6 || r.top > innerHeight - r.height * 0.6) return;
+      e.preventDefault();
+      leaving.current = (e as CustomEvent<Leave>).detail;
+      if (roofState === "off") setRoof("closing");
+      else hand();
+    };
+    // the browser's own back button brings this page back as it was left: open it again
+    const shown = (e: PageTransitionEvent) => {
+      if (!e.persisted || !leaving.current) return;
+      leaving.current = null;
+      setRoof("off");
+    };
+    addEventListener(LEAVE_EVENT, go);
+    addEventListener("pageshow", shown);
+    return () => {
+      removeEventListener(LEAVE_EVENT, go);
+      removeEventListener("pageshow", shown);
+    };
+  }, [roofState, hand]);
+
+  // the roof's pictures were let go when it lifted: they are back (from the cache) before it starts down
+  useEffect(() => {
+    if (roofState === "closing") {
+      const all = [...(stage.current?.querySelectorAll("img") ?? [])].filter((i) => i.dataset.uncovered !== undefined || i.dataset.arrives !== undefined);
+      let gone = false;
+      void Promise.race([Promise.all(all.map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 800))]).then(() => !gone && setRoof("lowering"));
+      return () => { gone = true; };
+    }
+    if (roofState === "on" && leaving.current) hand();
+  }, [roofState, hand]);
+
   const lifted = () => {
+    if (leaving.current) return setRoof("on");
     setRoof("off");
     document.cookie = `${ROOF_COOKIE}=1; path=/; SameSite=Lax`; // a session cookie: the rest of this visit arrives open
   };
 
   const built = view === "built";
+  const move = roofState === "lifting" ? s.lifting : roofState === "lowering" ? s.lowering : roofState === "closing" ? s.closing : "";
 
   // The model is always seen whole and never covered: the beads are the only marks on it, each a
   // fixed point that names itself on hover, and the card a bead opens sits beside the model.
@@ -127,19 +200,33 @@ export function Model({
           exactly the render at every width (narrow, wider than the column and shifted left), and it
           arrives showing the very file the Study flies in (hero-closed.webp), so the morph is one
           picture moving and scaling. Inline, so no CSS module can rename it out of step with the Study. */}
-      <div className={s.stage} data-roof={roofState} style={{ viewTransitionName: "sally" }}>
-        <div className={s.lens}>
-          <div className={s.film}>
-            <Image data-uncovered="" className={s.beauty} src={beauty} alt="A painted-wood model of Sally Mander's with the roof lifted off, standing on the page under a reading lamp: the café with its teal counter, two baristas in red aprons and caps, and menu boards on the right, a dining room with tables and pantry shelving in the middle, the back office on the left, and a toy van at the kerb." sizes={SIZES} quality={QUALITY} priority />
-            {/* the lamp goes off for "How it's built": the set lit only by its own bulbs and the street lamp */}
-            <Image className={s.dark} src={dark} alt="" sizes={SIZES} quality={QUALITY} />
-            <GuestsLayer world={meta.world} occluders={meta.occluders} state={footfall} width={W} height={H} peg={meta.peg} />
+      <div ref={stage} className={s.stage} data-roof={roofState} style={{ viewTransitionName: "sally" }}>
+        <div className={s.shot} data-shot={shot}>
+          <div className={s.lens}>
+            <div className={s.film}>
+              <Image data-uncovered="" className={s.beauty} src={beauty} alt="A painted-wood model of Sally Mander's with the roof lifted off, standing on the page under a reading lamp: the café with its teal counter, two baristas in red aprons and caps, and menu boards on the right, a dining room with tables and pantry shelving in the middle, the back office on the left, and a teal delivery truck at the kerb." sizes={SIZES} quality={QUALITY} priority />
+              {/* the lamp goes off for "Under the hood": the set lit only by its own bulbs and the street lamp */}
+              <Image className={s.dark} src={dark} alt="" sizes={SIZES} quality={QUALITY} />
+              <GuestsLayer world={meta.world} occluders={meta.occluders} state={footfall} width={W} height={H} peg={meta.peg} />
+            </div>
           </div>
+          {over}
         </div>
         {roofState !== "off" && (
           <Image
             data-uncovered=""
-            className={`${s.roof} ${roofState === "lifting" ? s.lifting : ""}`}
+            className={`${s.shade} ${move}`}
+            src={shade}
+            alt=""
+            sizes={SIZES}
+            quality={QUALITY}
+            priority
+          />
+        )}
+        {roofState !== "off" && (
+          <Image
+            data-uncovered=""
+            className={`${s.roof} ${move}`}
             src={roof}
             alt=""
             sizes={SIZES}
@@ -148,14 +235,21 @@ export function Model({
             onAnimationEnd={lifted}
           />
         )}
+        {/* the lamp, the board and the van stay in front of the roof as it goes up past them */}
+        {roofState !== "off" && (
+          <>
+            <Image data-uncovered="" className={`${s.front} ${s.inShade} ${move}`} src={frontShade} alt="" sizes={SIZES} quality={QUALITY} priority />
+            <Image data-uncovered="" className={`${s.front} ${move}`} src={front} alt="" sizes={SIZES} quality={QUALITY} priority />
+          </>
+        )}
         {/* the set as it stands, roof on and casting the roof's own shadow: the very file the Study's
-            zoom flies in, so the page change swaps a picture for the same picture. It lets go as the
-            roof starts up, taking the roof's shadow with it. `data-arrives`: the Study's cut-out
+            zoom flies in, so the page change swaps a picture for the same picture. It is beauty, shade
+            and roof composed, so it goes at once as the roof starts up and nothing under it changes. `data-arrives`: the Study's cut-out
             waits for this picture before letting go (app/page.tsx) */}
         {roofState !== "off" && (
           <Image
             data-arrives=""
-            className={`${s.closed} ${roofState === "lifting" ? s.opening : ""}`}
+            className={`${s.closed} ${roofState === "on" ? "" : s.opening}`}
             src={closed}
             alt=""
             sizes={SIZES}
@@ -167,8 +261,10 @@ export function Model({
             pointer, so pointing at a bead can't shift what's under the pointer (the old tags grew into
             cards on hover and slid out from under it, which made hover flicker) */}
         {built &&
-          FIXTURES.map((f, i) => {
-            const n = i + 1;
+          FIXTURES.map((f) => {
+            const n = letterOf(f.key);
+            // a part not running yet has no bead on the model: the list beside it says what's coming
+            if (coming.includes(f.key)) return null;
             const [x, y] = meta.anchors[f.key]!;
             return (
               <button
@@ -178,10 +274,9 @@ export function Model({
                 data-key={f.key}
                 data-edge={x / W > 0.72 ? "end" : x / W < 0.2 ? "start" : undefined}
                 data-hot={hot === f.key ? "" : undefined}
-                data-coming={coming.includes(f.key) ? "" : undefined}
                 style={{ left: pct(x, W), top: pct(y, H) }}
                 aria-pressed={picked === f.key}
-                aria-label={`${n}. ${f.title}, ${f.tech}${coming.includes(f.key) ? ", coming" : ""}`}
+                aria-label={`${n}. ${f.tech}, ${f.title}`}
                 onClick={() => onPick(picked === f.key ? null : f.key)}
                 onPointerEnter={() => onHot(f.key)}
                 onPointerLeave={() => onHot(null)}
@@ -190,8 +285,8 @@ export function Model({
               >
                 <span className={s.beadN} aria-hidden="true">{n}</span>
                 <span className={s.tip} aria-hidden="true">
-                  <b>{f.title}</b>
-                  <i>{f.tech}</i>
+                  <b>{f.tech}</b>
+                  <i>{f.title}</i>
                 </span>
               </button>
             );
@@ -204,27 +299,23 @@ export function Model({
 /** The card a bead (or its line in the list) opens: what the fixture stands for, and its proof. */
 export function Card({
   f,
-  x,
   claim,
   extra,
   onClose,
 }: {
   f: Fixture;
-  /** where its fixture sits across the model, 0..1: the notch points there */
-  x: number;
   claim: FixtureClaim | undefined;
   extra: React.ReactNode;
   onClose: () => void;
 }) {
-  const style = { "--x": pct(x, 1) } as CSSProperties;
   return (
-    <div className={s.card} style={style} role="dialog" aria-labelledby="fixture-title">
+    <div className={s.card} role="dialog" aria-labelledby="fixture-title">
       <button type="button" className={s.close} onClick={onClose} aria-label="Close">×</button>
       <div className={s.cardHead}>
         <p className={`cond ${s.cardTech}`}>
-          {String(FIXTURES.indexOf(f) + 1).padStart(2, "0")} · {f.tech}
+          {letterOf(f.key)} · {f.title}
         </p>
-        <h3 id="fixture-title">{f.title}</h3>
+        <h3 id="fixture-title">{f.tech}</h3>
       </div>
       <div className={s.cardBody}>
         <p>{f.blurb}</p>

@@ -3,9 +3,9 @@
 // shown. A new exhibit adds its kind here, and nowhere else.
 
 import { z } from "zod";
+import { REPO } from "@/lib/site";
 
-/** The repository whose Actions runs may report figures. Public, so not a secret. */
-export const REPO = "SKMinWoo/sally-manders-coffee";
+export { REPO };
 
 const Count = z.int().nonnegative();
 const Percent = z.number().min(0).max(100);

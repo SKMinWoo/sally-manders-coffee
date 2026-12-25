@@ -1,0 +1,274 @@
+{
+ "door": {
+  "code": [
+   {
+    "path": "server/api/v1.ts",
+    "lines": 180
+   },
+   {
+    "path": "server/api/openapi.ts",
+    "lines": 112
+   }
+  ],
+  "tests": [
+   {
+    "path": "server/api/v1.test.ts",
+    "count": 9
+   },
+   {
+    "path": "server/board/board.test.ts",
+    "count": 11
+   },
+   {
+    "path": "server/office/office.test.ts",
+    "count": 17
+   },
+   {
+    "path": "e2e/docs.spec.ts",
+    "count": 3
+   }
+  ]
+ },
+ "boards": {
+  "code": [
+   {
+    "path": "server/menu/repository.ts",
+    "lines": 29
+   }
+  ],
+  "tests": [
+   {
+    "path": "server/menu/repository.test.ts",
+    "count": 1
+   },
+   {
+    "path": "e2e/order.spec.ts",
+    "count": 11
+   }
+  ]
+ },
+ "till": {
+  "code": [
+   {
+    "path": "server/orders/place.ts",
+    "lines": 118
+   },
+   {
+    "path": "server/orders/drill.ts",
+    "lines": 94
+   }
+  ],
+  "tests": [
+   {
+    "path": "server/orders/place.test.ts",
+    "count": 16
+   },
+   {
+    "path": "e2e/order.spec.ts",
+    "count": 11
+   },
+   {
+    "path": "e2e/journey.spec.ts",
+    "count": 5
+   }
+  ]
+ },
+ "scanner": {
+  "code": [
+   {
+    "path": "lib/code128.ts",
+    "lines": 118
+   }
+  ],
+  "tests": [
+   {
+    "path": "lib/code128.test.ts",
+    "count": 5
+   },
+   {
+    "path": "e2e/barcode.spec.ts",
+    "count": 3
+   }
+  ]
+ },
+ "rail": {
+  "code": [
+   {
+    "path": "server/orders/wait.ts",
+    "lines": 26
+   },
+   {
+    "path": "server/orders/repository.ts",
+    "lines": 153
+   }
+  ],
+  "tests": [
+   {
+    "path": "server/orders/place.test.ts",
+    "count": 16
+   },
+   {
+    "path": "server/orders/repository.test.ts",
+    "count": 2
+   },
+   {
+    "path": "e2e/order.spec.ts",
+    "count": 11
+   }
+  ]
+ },
+ "machine": {
+  "code": [
+   {
+    "path": "eslint-rules/boundaries.mjs",
+    "lines": 134
+   }
+  ],
+  "tests": [
+   {
+    "path": "server/boundaries.test.ts",
+    "count": 4
+   }
+  ]
+ },
+ "desk": {
+  "code": [
+   {
+    "path": "server/brief/guard.ts",
+    "lines": 54
+   },
+   {
+    "path": "server/brief/write.ts",
+    "lines": 73
+   }
+  ],
+  "tests": [
+   {
+    "path": "server/api/v1.test.ts",
+    "count": 9
+   },
+   {
+    "path": "server/board/board.test.ts",
+    "count": 11
+   },
+   {
+    "path": "server/brief/brief.test.ts",
+    "count": 11
+   },
+   {
+    "path": "server/office/office.test.ts",
+    "count": 17
+   },
+   {
+    "path": "e2e/behind.spec.ts",
+    "count": 4
+   }
+  ]
+ },
+ "cabinet": {
+  "code": [
+   {
+    "path": "server/reporting/export/xlsx.ts",
+    "lines": 117
+   },
+   {
+    "path": "server/reporting/export/sales.ts",
+    "lines": 105
+   }
+  ],
+  "tests": [
+   {
+    "path": "server/reporting/export/export.test.ts",
+    "count": 7
+   },
+   {
+    "path": "e2e/behind.spec.ts",
+    "count": 4
+   }
+  ]
+ },
+ "certificate": {
+  "code": [
+   {
+    "path": ".github/workflows/ci.yml",
+    "lines": 185
+   }
+  ],
+  "tests": [
+   {
+    "path": "e2e/visual.spec.ts",
+    "count": 2
+   }
+  ]
+ },
+ "pantry": {
+  "code": [
+   {
+    "path": "server/platform/db/schema.ts",
+    "lines": 183
+   },
+   {
+    "path": "server/platform/db/client.ts",
+    "lines": 47
+   }
+  ],
+  "tests": [
+   {
+    "path": "server/api/v1.test.ts",
+    "count": 9
+   },
+   {
+    "path": "server/board/board.test.ts",
+    "count": 11
+   },
+   {
+    "path": "server/brief/brief.test.ts",
+    "count": 11
+   },
+   {
+    "path": "server/menu/repository.test.ts",
+    "count": 1
+   },
+   {
+    "path": "server/office/office.test.ts",
+    "count": 17
+   },
+   {
+    "path": "server/orders/place.test.ts",
+    "count": 16
+   },
+   {
+    "path": "server/orders/repository.test.ts",
+    "count": 2
+   },
+   {
+    "path": "server/platform/db/client.test.ts",
+    "count": 3
+   },
+   {
+    "path": "server/reporting/export/export.test.ts",
+    "count": 7
+   },
+   {
+    "path": "server/reporting/metrics.test.ts",
+    "count": 5
+   },
+   {
+    "path": "server/simulator/repository.test.ts",
+    "count": 4
+   }
+  ]
+ },
+ "clock": {
+  "code": [],
+  "tests": []
+ },
+ "van": {
+  "code": [],
+  "tests": []
+ },
+ "dining": {
+  "code": [],
+  "tests": []
+ }
+}

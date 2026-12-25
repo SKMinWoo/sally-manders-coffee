@@ -150,3 +150,10 @@ test("the counts the back office shows: written, kept from a model, and turned b
   await writeBrief(db, NOW, { key: "k", fetch: model(200, says("{orders} orders on {weekday}.")).fetch });
   assert.deepEqual(await briefCounts(db), { written: 3, byModel: 1, refused: 1, guarded: 1 });
 });
+
+test("the guard turns back every way of spelling a number, and leaves ordinary words alone", () => {
+  const keys = new Set(["sales"]);
+  for (const w of ["zero", "a couple of", "two thirds", "three quarters", "thrice", "tenfold", "a dozen", "halved"])
+    assert.ok(!guard(`Sales came to {sales}, ${w} more or less.`, keys).ok, w);
+  assert.ok(guard("Sales came to {sales}, and no one waited at once.", keys).ok);
+});

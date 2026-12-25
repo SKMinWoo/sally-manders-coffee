@@ -15,6 +15,8 @@
     "test": "node --import tsx --test \"lib/**/*.test.ts\" \"server/**/*.test.ts\" \"app/**/*.test.ts\" \"scripts/**/*.test.mjs\"",
     "test:ui": "playwright test",
     "check": "npm run typecheck && npm run lint && npm test",
+    "xray": "node scripts/xray.mjs",
+    "snippets": "node scripts/snippets.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "sim:backfill": "tsx scripts/backfill.ts",
@@ -39,5 +41,10 @@
     "eslint-config-next": "16.4.5",
     "tsx": "4.23.15",
     "typescript": "5.9.3"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.12"
+    }
   }
 }

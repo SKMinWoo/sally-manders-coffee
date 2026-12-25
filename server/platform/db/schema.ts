@@ -51,8 +51,15 @@ export const orders = pgTable("orders", {
    * The IP itself is never stored, and without the salt the hash can't be walked back to one.
    */
   visitorHash: text(),
+  /**
+   * Visitor orders only: a random key the browser makes for one check and sends with every try at
+   * it, so a double tap or a retried request is one order (docs/decisions/0010). Null on every
+   * simulated order and on visitor orders from before the key; Postgres lets any number be null.
+   */
+  requestKey: text(),
 }, (t) => [
   unique("orders_day_ticket").on(t.day, t.ticket),
+  unique("orders_request_key").on(t.requestKey),
   index("orders_day_placed").on(t.day, t.placedAt),
   index("orders_visitor_placed").on(t.visitorHash, t.placedAt).where(sql`${t.visitorHash} is not null`),
   check("orders_ready_after_placed", sql`${t.readyAt} > ${t.placedAt}`),
