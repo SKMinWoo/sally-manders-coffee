@@ -120,7 +120,7 @@ jobs:
             ["types", "${{ steps.types.outcome }}"],
             ["lint", "${{ steps.lint.outcome }}"],
             ["unit and API tests", "${{ steps.tests.outcome }}"],
-            ["coverage", "${{ steps.coverage.outcome }}"],
+            ["coverage", "${{ steps.coverage.outputs.set == 'false' && 'skipped' || steps.coverage.outcome }}"],
             ["build", "${{ steps.build.outcome }}"],
             ["browser tests and baselines", "${{ steps.ui.outcome }}"],
             ["SonarCloud", "${{ steps.sonarcloud.outcome }}"]]

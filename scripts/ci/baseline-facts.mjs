@@ -15,7 +15,8 @@ export default class BaselineFacts {
   }
 
   onEnd() {
-    const runs = this.suite.allTests().filter((t) => basename(t.location.file) === "visual.spec.ts");
+    // Only the screenshot comparisons ("… looks the way it did"), not the spec's other checks.
+    const runs = this.suite.allTests().filter((t) => basename(t.location.file) === "visual.spec.ts" && / looks the way it did$/.test(t.title));
     if (!runs.length) return;
     const facts = {
       compared: runs.filter((t) => t.outcome() !== "skipped").length,

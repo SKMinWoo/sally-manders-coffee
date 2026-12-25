@@ -7,6 +7,9 @@ a simulator that keeps the counter busy around the clock.
 It was built by its developer to show, on a running system, the kind of work their résumé
 describes: each claim gets a small working twin here that you can click, read or run.
 
+It is built with Claude Code as a pair programmer: the developer sets the rules, reviews every
+change and owns what ships, which is why most commits carry a `Co-Authored-By: Claude` line.
+
 ## What is here
 
 | Path | What it is |
