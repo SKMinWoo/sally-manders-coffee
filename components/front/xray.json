@@ -13,7 +13,7 @@
   "tests": [
    {
     "path": "server/api/v1.test.ts",
-    "count": 10
+    "count": 11
    },
    {
     "path": "server/board/board.test.ts",
@@ -145,7 +145,7 @@
   "tests": [
    {
     "path": "server/api/v1.test.ts",
-    "count": 10
+    "count": 11
    },
    {
     "path": "server/board/board.test.ts",
@@ -215,7 +215,7 @@
   "tests": [
    {
     "path": "server/api/v1.test.ts",
-    "count": 10
+    "count": 11
    },
    {
     "path": "server/board/board.test.ts",

@@ -36,6 +36,14 @@ test("the build's commit is Vercel's, else the container's GIT_COMMIT_SHA, and o
   assert.equal(buildCommit(env({ GIT_COMMIT_SHA: b })), b, "the cluster's image");
   assert.equal(buildCommit(env({ GIT_COMMIT_SHA: "main" })), null, "a branch name is not a commit");
   assert.equal(buildCommit(env({})), null);
+test("between midnight and the daily job, a tomorrow not written yet is not a missed run", async () => {
+  const status = async (at: string) => Health.parse((await health(db, new Date(at))).body).status;
+  // the 13th and 14th are written; at midnight in Austin tomorrow becomes the 15th
+  assert.equal(await status("2026-11-14T05:59:00Z"), "ok", "a minute to midnight");
+  assert.equal(await status("2026-11-14T06:00:00Z"), "ok", "midnight: the job is three hours away");
+  assert.equal(await status("2026-11-14T09:59:00Z"), "ok", "still inside the job's hour");
+  assert.equal(await status("2026-11-14T10:00:00Z"), "degraded", "the hour is over and the 15th is missing");
+  assert.equal(await status("2026-11-15T06:30:00Z"), "degraded", "today itself is missing, whatever the hour");
 });
 
 test("the menu matches its contract, in board order", async () => {
