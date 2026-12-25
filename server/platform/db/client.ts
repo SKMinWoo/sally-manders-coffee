@@ -1,4 +1,4 @@
-import { neon } from "@neondatabase/serverless";
+import { neon, neonConfig } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "./schema";
@@ -37,11 +37,31 @@ export async function shopDb(): Promise<Db> {
   return localDb(dir);
 }
 
+/**
+ * The host name of a local Postgres that answers over HTTP as Neon does: the load test's, behind
+ * its relay (docs/decisions/0009). *.localtest.me is public DNS for 127.0.0.1, so the driver can be
+ * pointed at plain HTTP on the relay's port. Any other host is Neon, and keeps the driver's own endpoint.
+ */
+export const LOCAL_NEON_HOST = "db.localtest.me";
+
+/**
+ * Where the driver sends a query over HTTP for this database, or null for the driver's default.
+ * Off a single machine, as in the cluster (deploy/chart), 127.0.0.1 is the pod itself, so
+ * LOCAL_NEON_ENDPOINT names the relay's own address. It counts only for the local host name, so
+ * it can never send a real Neon URL, password and all, somewhere else.
+ */
+export function localNeonEndpoint(url: string, env: NodeJS.ProcessEnv = process.env): string | null {
+  if (env.VERCEL || new URL(url).hostname !== LOCAL_NEON_HOST) return null;
+  return env.LOCAL_NEON_ENDPOINT || `http://${LOCAL_NEON_HOST}:4444/sql`;
+}
+
 /** The shop's database, from DATABASE_URL. Created on first use, so builds don't need it. */
 export function db(): Db {
   if (cached) return cached;
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set (see .env.example)");
+  const local = localNeonEndpoint(url);
+  if (local) neonConfig.fetchEndpoint = local; // global in the driver; set only for the local host
   cached = drizzle({ client: neon(url), schema, casing: "snake_case" }) as unknown as Db;
   return cached;
 }
