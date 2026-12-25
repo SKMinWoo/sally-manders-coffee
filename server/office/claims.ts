@@ -172,7 +172,7 @@ export const CLAIMS: Claim[] = [
     id: "zero-downtime",
     role: SDET,
     gm: "Efficiency: Automated AIAG 2D-barcode validation, saving 2+ days of tester time per regression cycle; regression baselines cut release verification 35%; **ran monthly patch testing for zero-downtime releases**.",
-    twin: "Every push to main goes live with nobody cut off, and it’s watched from outside. A migration may only add to the schema, never take away, so the code still serving keeps working; CI refuses one that doesn’t. Vercel moves the shop onto a new build only once it’s ready, a probe asks the live site for an answer every second through the switch, and a smoke test then checks every page. After that, an uptime probe asks once an hour, from GitHub’s own machines.",
+    twin: "Every push to main goes live by itself, and a job outside watches for anyone being cut off. A migration may only add to the schema, never take away, so the code still serving keeps working; CI refuses one that doesn’t. Vercel moves the shop onto a new build only once it’s ready, a probe asks the live site for an answer every second through the switch, and a smoke test then checks every page. After that, an uptime probe asks once an hour, from GitHub’s own machines.",
     exhibit: 11,
     status: "running",
     code: [
