@@ -1,7 +1,7 @@
 // What every browser test shares: its own visitor, and a console that has to stay clean.
 
 import { createHash } from "node:crypto";
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
 
 type Fixtures = {
   /** the IP this test orders from; the rate limit (five orders in ten minutes) is per visitor */
@@ -68,4 +68,36 @@ export async function placeOrder(page: Page, items: string[]) {
   for (const name of items) await add(page, name);
   await page.getByRole("button", { name: "Put it on the rail" }).click();
   await page.waitForURL(/\/order\/[2-9a-z]{10}$/);
+}
+
+/** The home page once its script is running. The server sends each act's paper twice, for a wide screen
+ * and a narrow one, and the copy that isn't needed goes when the width is known: then it can be used. */
+export async function openHome(page: Page) {
+  await page.goto("/");
+  await expect(page.locator('[aria-label="Order one and follow it"]')).toHaveCount(1);
+}
+
+/** Waits until something has stopped moving, on the screen and in the page. Playwright clicks a thing that is still
+ *  easing in by trying again with the page dragged to line it up with the window's edge, which no reader's click
+ *  does, and on the home page a drag that long is the act before (CI, 2026-12-24). So let it land first. */
+export async function atRest(target: Locator) {
+  await target.evaluate(async (el) => {
+    const where = () => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height, scrollY].join(); };
+    for (let last = "", same = 0; same < 6; ) {
+      await new Promise(requestAnimationFrame);
+      const now = where();
+      same = now === last ? same + 1 : 0;
+      last = now;
+    }
+  });
+}
+
+/** Brings an act of the home page on, 0 to 3: its tab, or on a narrow screen a scroll to its section. */
+export async function goToAct(page: Page, i: number) {
+  const act = page.locator(`[data-act="${i}"]`);
+  const tab = page.getByRole("navigation", { name: "The shop in four parts" }).getByRole("button").nth(i);
+  if (await tab.isVisible()) await tab.click();
+  else await act.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+  await expect(act).toHaveAttribute("data-on", "");
+  await atRest(act);
 }

@@ -3,9 +3,9 @@
 // shown. A new exhibit adds its kind here, and nowhere else.
 
 import { z } from "zod";
+import { REPO } from "@/lib/site";
 
-/** The repository whose Actions runs may report figures. Public, so not a secret. */
-export const REPO = "SKMinWoo/sally-manders-coffee";
+export { REPO };
 
 const Count = z.int().nonnegative();
 const Percent = z.number().min(0).max(100);
@@ -86,7 +86,7 @@ export const FACT_KINDS = {
   }),
   /**
    * The load test on main (load/shop.jmx, scripts/ci/load-facts.mjs): JMeter's visitors against the
-   * built app and a seeded Postgres reached through Neon's proxy. Each endpoint slowest at P95 first.
+   * built app and a seeded Postgres reached over HTTP. Each endpoint slowest at P95 first.
    */
   "load-test": z.strictObject({
     requests: Count,

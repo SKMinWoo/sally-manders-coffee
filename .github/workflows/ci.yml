@@ -8,11 +8,9 @@ on:
 permissions:
   contents: read
 
-# A pull request's newer push replaces its older run. Main's runs queue instead: cancelling one
-# could stop a deploy halfway, with nobody watching the switch.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -140,15 +138,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           SONAR_PROJECT_KEY: SKMinWoo_sally-manders-coffee
-      # posted by post-checks once production runs this commit, so a new kind of figure finds code
-      # that knows it
-      - name: Keep the figures for the back office
+      - name: Post figures to the back office
         if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('.ci/unit-tests.json') != '' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: check-facts
-          path: .ci/*.json
-          retention-days: 3
+        run: node scripts/ci/post-facts.mjs
+        env:
+          INGEST_URL: https://sally-manders-coffee.vercel.app/api/ingest/ci
+          CI_INGEST_SECRET: ${{ secrets.CI_INGEST_SECRET }}
 
   # The release gate: green only when every gate in check passed. It's the one check a pull request
   # needs before it can merge, and so before main, which is what production deploys from.
@@ -163,73 +158,6 @@ jobs:
         run: test "$CHECK" = success
         env:
           CHECK: ${{ needs.check.result }}
-
-  # Production, from main only (ADR 0007): every migration checked as expand-only, then applied,
-  # then the build switched in through Vercel's deploy hook while a probe watches, then a smoke test
-  # of the live site. Main's own Git deploys are off in vercel.json, so this is the one way in.
-  deploy:
-    name: Deploy to production
-    needs: release-gate
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.release-gate.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    # the secrets live in this environment, which only main may deploy from
-    environment: production
-    concurrency:
-      group: production
-      cancel-in-progress: false
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - name: Every migration only expands the schema
-        run: node scripts/ci/expand-only.mjs
-      - name: Migrate production
-        run: node scripts/deploy/migrate.mjs
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      - name: Deploy, probe the switch, smoke-test the live site
-        run: node scripts/deploy/ship.mjs
-        env:
-          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
-      - name: Post the deploy to the back office
-        if: ${{ !cancelled() && hashFiles('.ci/deploy.json') != '' }}
-        run: node scripts/ci/post-facts.mjs
-        env:
-          INGEST_URL: https://sally-manders-coffee.vercel.app/api/ingest/ci
-          CI_INGEST_SECRET: ${{ secrets.CI_INGEST_SECRET }}
-
-  # The check job's figures, posted once the deploy is done, or skipped because a gate failed (then
-  # the build already live is the right one). Failing figures are posted as honestly as passing ones.
-  post-checks:
-    name: Post the checks
-    needs: [check, deploy]
-    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.check.result != 'cancelled' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: scripts/ci
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: check-facts
-          path: .ci
-      - name: Post figures to the back office
-        run: node scripts/ci/post-facts.mjs
-        env:
-          INGEST_URL: https://sally-manders-coffee.vercel.app/api/ingest/ci
-          CI_INGEST_SECRET: ${{ secrets.CI_INGEST_SECRET }}
 
   # The test gap, posted on the pull request as one comment that each push edits rather than adds
   # to. It's its own job so that only this one can write to the pull request, and it runs no code
@@ -256,10 +184,10 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
 
-  # Exhibit 7: JMeter against the built app on `next start` and a Postgres with a month of the shop
-  # in it, reached over HTTP through Neon's own proxy as production reaches Neon (docs/decisions/0006).
-  # Not a gate: the figures are posted as measured. This job runs a community proxy image, so it holds
-  # no secrets; the job after it posts the figure and runs no image.
+  # Exhibit 3: JMeter against the built app on `next start` and a Postgres with a month of the shop
+  # in it, reached over HTTP through a relay as production reaches Neon (docs/decisions/0009). All of
+  # it runs on this runner; nothing is sent to the live shop. Not a gate: the figures are posted as
+  # measured, by the job after this one, so the ingest secret is never beside anything under load.
   load-test:
     name: Load test
     runs-on: ubuntu-latest
@@ -276,6 +204,8 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres -d main"
           --health-interval 2s --health-timeout 5s --health-retries 30
+        ports:
+          - 5432:5432
     env:
       DATABASE_URL: postgres://postgres:postgres@db.localtest.me:5432/main
       # the shop held at one moment, so every run seeds and reads the same month
@@ -296,27 +226,15 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-      # Started here rather than as a service: its start script creates a table in Postgres, so it
-      # must come up after Postgres is healthy, which services don't promise. Read before trusting:
-      # Neon's proxy binary built from neondatabase/neon (release-proxy-8853), with Caddy in front.
-      # At that release the proxy pools HTTP connections only for clients that send
-      # Neon-Pool-Opt-In, and @neondatabase/serverless never does, so as shipped every query opened
-      # and closed its own Postgres connection, and the runs hit Postgres's 100 (docs/decisions/0006).
-      # The start script is edited to pool for every client, as a pooling Neon does; the run fails
-      # here if that edit stops matching.
-      - name: Neon's proxy in front of Postgres
+      # Speaks the HTTP protocol of Neon's own endpoint in front of the Postgres above
+      - name: The relay in front of Postgres
         run: |
           echo "127.0.0.1 db.localtest.me" | sudo tee -a /etc/hosts
-          docker run -d --name neon-proxy --network "$NET" -p 4444:4444 \
-            -e PG_CONNECTION_STRING=postgres://postgres:postgres@postgres:5432/main \
-            --entrypoint bash \
-            ghcr.io/timowilhelm/local-neon-http-proxy@sha256:5730d368cd26f29fc77309fc7ea8e31d1b3bdc6648afc445136e900700384918 \
-            -c "sed -i 's/--auth-backend=postgres/--sql-over-http-pool-opt-in=false --auth-backend=postgres/' start.sh && grep -q pool-opt-in=false start.sh && exec ./start.sh"
-          sleep 3
-          docker inspect -f '{{.State.Running}}' neon-proxy | grep -qx true || { docker logs neon-proxy; exit 1; }
-        env:
-          NET: ${{ job.services.postgres.network }}
-      - name: Seed a month of the shop (migrations, days, a brief)
+          mkdir -p load-results
+          PG_URL=postgres://postgres:postgres@127.0.0.1:5432/main node scripts/load/neon-relay.mjs > load-results/relay.log 2>&1 &
+          for i in $(seq 20); do grep -q Relaying load-results/relay.log && break; sleep 0.5; done
+          cat load-results/relay.log
+      - name: Seed a month of the shop (migrations, days, the board's mornings, a brief)
         run: npx tsx scripts/load/prepare.ts
       - run: npm run build
       - name: Cache JMeter
@@ -337,13 +255,13 @@ jobs:
           npx next start -p 3000 > load-results/next.log 2>&1 &
           for i in $(seq 60); do curl -fs -o /dev/null localhost:3000/api/v1/health && break; sleep 1; done
           # one read of each, so the run measures warm pages rather than the first request's cache fill
-          for p in / /order /behind /office /docs /api/v1/health /api/v1/menu "/api/v1/days/$LOAD_DAY" \
+          for p in / /order /behind /board /office /docs /api/v1/health /api/v1/footfall /api/v1/board /api/v1/menu "/api/v1/days/$LOAD_DAY" \
             "/api/v1/days/$LOAD_DAY/hours" "/api/v1/days/$LOAD_DAY/items" /api/v1/brief /api/v1/engineering \
             "/api/v1/exports/sales?from=$LOAD_FROM&to=$LOAD_DAY"; do
             curl -fs -o /dev/null -w "%{http_code} %{time_total}s $p\n" "localhost:3000$p"
           done
-      # Once a second through the run: how many connections Postgres holds for clients (the proxy's
-      # included, this sampler's own not), and its limit. Read in the step summary as the peak.
+      # Once a second through the run: how many connections Postgres holds for clients (the relay's,
+      # not this sampler's own), and its limit. Read in the step summary as the peak.
       - name: Count Postgres's connections in the background
         run: |
           (while true; do
@@ -381,17 +299,13 @@ jobs:
           name: load-facts
           path: .ci/load-test.json
           retention-days: 3
-      # off the service network before the runner takes it down, or the teardown can't remove it
-      - name: Stop Neon's proxy
-        if: ${{ always() }}
-        run: docker rm -f neon-proxy || true
 
-  # Posts the load test's figure from main. Its own job so the secret never shares a runner with the
-  # proxy image; it runs only the repository's own post script.
+  # Posts the load test's figure from main. Its own job so the secret never shares a runner with
+  # the build under load; it runs only the repository's own post script.
   load-test-post:
     name: Post the load test
-    needs: [load-test, deploy]
-    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.load-test.result == 'success' }}
+    needs: load-test
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.load-test.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

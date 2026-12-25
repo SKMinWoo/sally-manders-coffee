@@ -56,7 +56,7 @@ export const FACTORS: Factor[] = [
       { label: "The tests' database", path: "server/platform/db/test-db.ts" },
       { label: "The model, attached by GEMINI_API_KEY", path: "server/brief/model.ts" },
     ],
-    gap: "PGlite is real Postgres, but not Neon's HTTP driver; a behaviour only that driver has would only show up on a preview deployment.",
+    gap: "PGlite is real Postgres, but isn't reached over Neon's HTTP driver. The load test runs the app on that driver, against a relay, so a behaviour only Neon itself has would still show up first on a preview deployment.",
   },
   {
     n: 5,
@@ -95,7 +95,7 @@ export const FACTORS: Factor[] = [
     asks: "Scale out by running more processes.",
     here: "Vercel runs as many function instances as traffic needs. Because nothing is kept in a process, a second instance needs no coordination with the first.",
     evidence: [{ label: "The handlers: plain functions", path: "server/api/v1.ts" }],
-    gap: "The shop's traffic has never needed more than one instance, so this is by design, not measured. Exhibit 7's load test is where it gets measured.",
+    gap: "The shop's traffic has never needed more than one instance, so a second one is by design, not measured: exhibit 3's load test runs a single process.",
   },
   {
     n: 9,

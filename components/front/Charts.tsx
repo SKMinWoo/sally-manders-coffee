@@ -71,7 +71,7 @@ function ByHour({ d }: { d: NumbersData }) {
                 width="10"
                 height={H}
                 onPointerEnter={() =>
-                  setTip({ x: ((i + 0.5) / span.length) * 100, text: `${hourLabel(h)} · ${today ?? "—"} today · ${d.lastWeekHours[h]} last week` })
+                  setTip({ x: ((i + 0.5) / span.length) * 100, text: `${hourLabel(h)} · ${today ?? "—"} ${d.yesterday ? "yesterday" : "today"} · ${d.lastWeekHours[h]} a week before` })
                 }
               />
             </g>
@@ -143,7 +143,7 @@ function TopSellers({ d }: { d: NumbersData }) {
   const max = Math.max(1, ...d.top.map((x) => x.qty));
   return (
     <Chart
-      title="Top sellers today"
+      title={d.yesterday ? "Top sellers yesterday" : "Top sellers today"}
       tip={null}
       table={
         <>
@@ -178,7 +178,7 @@ function Waits({ d }: { d: NumbersData }) {
   const max = Math.max(60, ...vals) * 1.1;
   const rows = [
     { label: "Typical", today: d.wait.p50, last: d.lastWeekWait.p50 },
-    { label: "Slowest 1 in 20", today: d.wait.p95, last: d.lastWeekWait.p95 },
+    { label: "Slow (1 in 20)", today: d.wait.p95, last: d.lastWeekWait.p95 },
   ];
   const at = (v: number) => ({ transform: `translateX(${(v / max - 1) * 100}%)` });
   return (
@@ -233,9 +233,9 @@ export function Charts({ initial, footfall, base, active, frozen, fresh }: { ini
       <Waits d={d} />
       <p className={`cond ${s.stamp}`}>
         <span className={s.live}>{frozen ? "Clock stopped" : "Live"}</span>
-        <span>updated {clockFmt.format(d.asOf).toLowerCase()}</span>
+        <span>{d.yesterday ? "yesterday's figures until today gets going" : `updated ${clockFmt.format(d.asOf).toLowerCase()}`}</span>
         <span className={s.legend}>
-          <i className={s.keyToday} aria-hidden="true" /> today <i className={s.keyLast} aria-hidden="true" /> same day last week
+          <i className={s.keyToday} aria-hidden="true" /> {d.yesterday ? "yesterday" : "today"} <i className={s.keyLast} aria-hidden="true" /> same day the week before
         </span>
         <span>a simulated shop</span>
       </p>
