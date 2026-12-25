@@ -25,15 +25,16 @@ Four ways were weighed:
   local-development guide points to. Tried first; see below.
 - **A relay of our own** that speaks the one HTTP call the driver makes.
 
-## What the proxy measured
+## What stood in the way
 
 | CI run | Setup | Requests a second | Errors |
 | --- | --- | ---: | ---: |
 | 43810056969, Nov 15 | as shipped | 11.5 | 0 of 2,091 |
 | 43814199719, Nov 15 | as shipped | 11.4 | 4 |
 | 45672403824, Nov 25 | pooling for every client | 5.8 | 52 of 1,051 |
+| 51711603729, Dec 24 | the relay, below | 99.6 | 0 of 17,891 |
 
-In all three even the health check queued for seconds, while the cached pages stayed under 75 ms. At
+In the first three even the health check queued for seconds, while the cached pages stayed under 75 ms. At
 that release the proxy pools HTTP connections only for a client that sends `Neon-Pool-Opt-In`, and
 the driver never does, so every query opened and closed its own Postgres connection until Postgres
 refused more (`sorry, too many clients already`). Forcing the pool on made it no faster and failed
@@ -45,8 +46,9 @@ test rig, not the shop.
 The relay, `scripts/load/neon-relay.mjs`: about seventy lines that take the driver's
 `POST /sql { query, params }`, run it on a pool of twenty connections (`pg`, a dev dependency), and
 answer in Neon's shape with every value still in Postgres's text form. A refused query comes back as
-the same error with the same code. Its tests drive it with the shop's own driver. On its own it answers
-thousands of queries a second, so it is no longer what the test measures.
+the same error with the same code. Its tests drive it with the shop's own driver. With it the run holds its
+pace of 100 a second, the health check's P95 is 26 ms where it was seven seconds, and Postgres holds
+twenty connections of the hundred it allows.
 
 The app finds it by name: a `DATABASE_URL` whose host is `db.localtest.me` (public DNS for
 127.0.0.1) sends queries to `http://db.localtest.me:4444/sql` (`localNeonEndpoint()` in

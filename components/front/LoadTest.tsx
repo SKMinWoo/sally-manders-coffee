@@ -54,12 +54,13 @@ export function LoadTest() {
           What the first runs found. Each seat stands for a connection to Postgres, and under load they ran
           out first: four requests for <code>/office</code>, the page that asks the most of the pantry at once,
           were turned away. The cause was the test rig, not the shop. The proxy standing in for Neon opened a
-          fresh connection for every query, and with pooling on it still failed one request in twenty. A small
-          relay has taken its place, and the figures on this card come from the runs since.
+          fresh connection for every query, and with pooling on it still failed one request in twenty. With a
+          small relay in its place the same twenty visitors got 99.6 answers a second and no errors. The figures
+          higher on this card are the latest run&rsquo;s.
         </p>
         <p className={`cond ${s.source}`}>
           From CI runs <a href={`${RUNS}/43810056969`}>43810056969</a> and <a href={`${RUNS}/43814199719`}>43814199719</a>, 15 Nov
-          2026, and <a href={`${RUNS}/45672403824`}>45672403824</a>, 25 Nov · never run against the live shop · twelve seats is illustrative: the runs
+          2026, <a href={`${RUNS}/45672403824`}>45672403824</a>, 25 Nov, and <a href={`${RUNS}/51711603729`}>51711603729</a>, 24 Dec · never run against the live shop · twelve seats is illustrative: the runs
           didn&rsquo;t record Postgres&rsquo;s connection limit
         </p>
       </figcaption>
