@@ -3,7 +3,7 @@
   "code": [
    {
     "path": "server/api/v1.ts",
-    "lines": 180
+    "lines": 181
    },
    {
     "path": "server/api/openapi.ts",
@@ -21,7 +21,7 @@
    },
    {
     "path": "server/office/office.test.ts",
-    "count": 18
+    "count": 19
    },
    {
     "path": "e2e/docs.spec.ts",
@@ -157,7 +157,7 @@
    },
    {
     "path": "server/office/office.test.ts",
-    "count": 18
+    "count": 19
    },
    {
     "path": "e2e/behind.spec.ts",
@@ -231,7 +231,7 @@
    },
    {
     "path": "server/office/office.test.ts",
-    "count": 18
+    "count": 19
    },
    {
     "path": "server/orders/place.test.ts",
@@ -260,8 +260,38 @@
   ]
  },
  "clock": {
-  "code": [],
-  "tests": []
+  "code": [
+   {
+    "path": ".github/workflows/uptime.yml",
+    "lines": 58
+   },
+   {
+    "path": "scripts/ci/uptime.mjs",
+    "lines": 53
+   },
+   {
+    "path": "scripts/deploy/watch.mjs",
+    "lines": 136
+   },
+   {
+    "path": "scripts/ci/expand-only.mjs",
+    "lines": 80
+   }
+  ],
+  "tests": [
+   {
+    "path": "scripts/ci/expand-only.test.mjs",
+    "count": 4
+   },
+   {
+    "path": "scripts/ci/uptime.test.mjs",
+    "count": 2
+   },
+   {
+    "path": "scripts/deploy/watch.test.mjs",
+    "count": 4
+   }
+  ]
  },
  "van": {
   "code": [],

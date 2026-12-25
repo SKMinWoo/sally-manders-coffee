@@ -32,7 +32,7 @@ function resolveDay(param: string, now: Date): ShopDate | ApiResult {
   return date;
 }
 
-/** `commit` is the build's own commit on Vercel, which the deploy watches for (scripts/deploy/ship.mjs). */
+/** `commit` is the build's own commit on Vercel, which the deploy watches for (scripts/deploy/watch.mjs). */
 export async function health(db: Db, now: Date, commit: string | null = process.env.VERCEL_GIT_COMMIT_SHA || null): Promise<ApiResult> {
   const ahead = daysAhead(now);
   const have = await writtenDays(db, ahead);

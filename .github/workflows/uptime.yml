@@ -1,12 +1,13 @@
 name: Uptime
 
-# Every half hour, from GitHub's runners, is the shop up? Each probe run passes or fails, and that
+# Once an hour, from GitHub's runners, is the shop up? Each probe run passes or fails, and that
 # record is the uptime: once a day, the report counts the last 30 days of probes and posts the
-# figure to /office (scripts/ci/uptime.mjs). Every 30 minutes, not 5: the probe reads the database,
-# and a 5-minute probe would keep Neon's free compute awake around the clock (ADR 0007).
+# figure to /office (scripts/ci/uptime.mjs). Hourly, not every five minutes: the probe reads the
+# database, and Neon's free plan stops the compute for the month at 100 hours of its smallest unit. An
+# hourly wake uses about 15 of them; a five-minute probe would keep it awake and use them all (ADR 0007).
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "17 * * * *"
     - cron: "41 9 * * *"
   workflow_dispatch:
 

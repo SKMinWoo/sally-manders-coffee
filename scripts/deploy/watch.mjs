@@ -1,28 +1,25 @@
-// Deploys main to production and proves nobody noticed (ADR 0007). Runs after the migrations.
+// Watches a push to main go live, and proves nobody noticed (docs/decisions/0007).
 //
-//  1. Checks main still points at this run's commit. If a newer push landed, the hook would build
-//     that commit before its own migrations ran, so this run stands down and the newer run ships.
-//  2. Calls the Vercel deploy hook, which builds main and moves the domain onto the new build only
-//     once it is ready. Until then the old build keeps serving.
-//  3. Probes /api/v1/health once a second from then on. Health names the commit it was built from,
-//     so the deploy is live when it answers with this one. The probe keeps going for a minute more,
-//     and every request that fails or times out along the way is counted.
-//  4. Smoke-tests the live site: every page and API endpoint must answer 200 with what it promises.
+//  1. Vercel builds main on every push and moves the domain onto the new build only once it is
+//     ready; until then the old build keeps serving. This asks /api/v1/health once a second from
+//     the push on. Health names the commit it was built from, so the new build is live when it
+//     answers with this one. The asking goes on for a minute more, and every request that fails or
+//     times out along the way is counted. One request a second is a visitor, not a load test.
+//  2. Smoke-tests the live site: every page and read endpoint must answer 200 with what it promises.
 //
-// Writes .ci/deploy.json, the "deploy" figure, which the job posts even when the smoke test fails.
-//   VERCEL_DEPLOY_HOOK=... GITHUB_SHA=... node scripts/deploy/ship.mjs
+// Writes .ci/deploy.json, the "deploy" figure, which is posted even when the smoke test fails.
+//   GITHUB_SHA=... PUSHED_AT=<unix seconds> node scripts/deploy/watch.mjs
 
-import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const SITE = "https://sally-manders-coffee.vercel.app";
 const SECOND = 1000, MINUTE = 60 * SECOND;
 
-/** Pages must be the shop's own; API answers must be JSON. */
+/** Pages must be the shop's own; API answers must be JSON. The pages live under /shop (next.config.ts). */
 export const SMOKE = [
-  ...["/", "/order", "/behind", "/office", "/docs"].map((path) => ({ path, html: true })),
-  ...["/api/v1/health", "/api/v1/menu", "/api/v1/engineering", "/api/v1/brief", "/api/v1/openapi.json"].map((path) => ({ path, html: false })),
+  ...["/shop", "/shop/order", "/shop/behind", "/shop/board", "/shop/office", "/shop/office/twelve-factor", "/shop/docs"].map((path) => ({ path, html: true })),
+  ...["/api/v1/health", "/api/v1/menu", "/api/v1/engineering", "/api/v1/brief", "/api/v1/board", "/api/v1/openapi.json"].map((path) => ({ path, html: false })),
 ];
 
 /**
@@ -62,50 +59,43 @@ async function get(path, timeoutMs = 10 * SECOND) {
 }
 
 async function main() {
-  const { VERCEL_DEPLOY_HOOK: hook, GITHUB_SHA: sha, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY } = process.env;
-  if (!hook || !/^[0-9a-f]{40}$/.test(sha ?? "")) {
-    console.log("::error::VERCEL_DEPLOY_HOOK or GITHUB_SHA is not set.");
+  const { GITHUB_SHA: sha, PUSHED_AT, GITHUB_STEP_SUMMARY } = process.env;
+  if (!/^[0-9a-f]{40}$/.test(sha ?? "")) {
+    console.log("::error::GITHUB_SHA is not a commit.");
     return 1;
   }
-
-  const head = execFileSync("git", ["ls-remote", "origin", "refs/heads/main"], { encoding: "utf8" }).split(/\s/)[0];
-  if (head !== sha) {
-    console.log(`::notice::main has moved on to ${head.slice(0, 7)}; its own run migrates and deploys it, so this one stands down.`);
-    if (GITHUB_OUTPUT) appendFileSync(GITHUB_OUTPUT, "shipped=false\n");
-    return 0;
-  }
-
-  const hookAt = Date.now();
-  const res = await fetch(hook, { method: "POST" });
-  if (!res.ok) {
-    console.log(`::error::The deploy hook answered ${res.status}.`);
-    return 1;
-  }
-  console.log(`Deploy hook called; waiting for ${sha.slice(0, 7)} to answer on ${SITE}.`);
+  const startedAt = Date.now();
+  const pushedAt = Number(PUSHED_AT) > 0 ? Number(PUSHED_AT) * SECOND : startedAt;
+  console.log(`Waiting for ${sha.slice(0, 7)} to answer on ${SITE}.`);
 
   const samples = [];
   let liveAt = null, lastCommit = null;
-  const deadline = hookAt + 15 * MINUTE;
+  const deadline = startedAt + 15 * MINUTE;
   while (Date.now() < (liveAt ? liveAt + MINUTE : deadline)) {
     const start = Date.now();
     let ok = false;
     try {
       const r = await get("/api/v1/health");
       ok = r.status === 200;
-      if (ok) lastCommit = JSON.parse(r.body).commit;
+      if (ok) lastCommit = JSON.parse(r.body).commit ?? null;
     } catch {
       // a timeout or a dropped connection: the visitor got nothing, so it counts as failed
     }
     samples.push({ at: Date.now(), ok });
     if (!liveAt && ok && lastCommit === sha) {
       liveAt = Date.now();
-      console.log(`Live after ${Math.round((liveAt - hookAt) / SECOND)} s; probing a minute more.`);
+      // already there at the first ask: the switch was missed, so there is nothing to report on it
+      if (samples.length === 1) {
+        console.log("::notice::This commit was already live; its switch wasn't watched.");
+        return 0;
+      }
+      console.log(`Live ${Math.round((liveAt - pushedAt) / SECOND)} s after the push; asking a minute more.`);
     }
     await sleep(Math.max(0, SECOND - (Date.now() - start)));
   }
   const probe = probeStats(samples);
   if (!liveAt) {
-    console.log(`::error::After 15 min the site still answers with ${lastCommit?.slice(0, 7) ?? "nothing"}. Check the deployment on Vercel, and that the hook builds main.`);
+    console.log(`::error::After 15 min the site still answers with ${lastCommit?.slice(0, 7) ?? "no commit"}. Check the deployment on Vercel.`);
     return 1;
   }
 
@@ -122,23 +112,24 @@ async function main() {
     if (why) problems.push(`${check.path} ${why}`);
   }
 
-  const migrations = existsSync("deploy-results/migrations.json")
-    ? JSON.parse(readFileSync("deploy-results/migrations.json", "utf8"))
-    : { applied: 0, total: 0 };
-  const fact = { migrations, liveMs: liveAt - hookAt, probe, smoke: { checks: SMOKE.length, passed: SMOKE.length - problems.length } };
+  const fact = {
+    migrations: readdirSync("drizzle").filter((f) => f.endsWith(".sql")).length,
+    liveMs: Math.max(0, liveAt - pushedAt),
+    probe,
+    smoke: { checks: SMOKE.length, passed: SMOKE.length - problems.length },
+  };
   mkdirSync(".ci", { recursive: true });
   writeFileSync(".ci/deploy.json", JSON.stringify(fact, null, 2));
-  if (GITHUB_OUTPUT) appendFileSync(GITHUB_OUTPUT, "shipped=true\n");
   if (GITHUB_STEP_SUMMARY)
     appendFileSync(
       GITHUB_STEP_SUMMARY,
-      `### Deploy\n\n${sha.slice(0, 7)} live ${Math.round(fact.liveMs / SECOND)} s after the hook, ${migrations.applied} new migration(s). ` +
-        `Probe: ${probe.failed} of ${probe.requests} requests failed, longest wait ${probe.longestGapMs} ms. ` +
+      `### Deploy\n\n${sha.slice(0, 7)} live ${Math.round(fact.liveMs / SECOND)} s after the push. ` +
+        `${probe.failed} of ${probe.requests} requests failed, longest wait ${probe.longestGapMs} ms. ` +
         `Smoke: ${fact.smoke.passed} of ${fact.smoke.checks}.\n`,
     );
 
   for (const p of problems) console.log(`::error::Smoke test: ${p}`);
-  if (probe.failed) console.log(`::warning::${probe.failed} probe request(s) failed during the deploy.`);
+  if (probe.failed) console.log(`::warning::${probe.failed} request(s) failed during the deploy.`);
   return problems.length ? 1 : 0;
 }
 

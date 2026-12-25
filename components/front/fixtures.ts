@@ -59,7 +59,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     key: "clock", title: "The clock", tech: "An uptime probe", claim: "zero-downtime", figure: 0,
-    blurb: "Not built yet: a probe that will check the shop on a schedule and keep every answer.",
+    blurb: "Once an hour a machine at GitHub asks the shop if it’s up, database included, and keeps every answer. Another watches each new version go live, asking every second, so a visitor cut off would be counted.",
   },
   {
     key: "van", title: "The truck", tech: "Deploys", claim: "aks", figure: 0,

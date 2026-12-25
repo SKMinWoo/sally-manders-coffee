@@ -1,4 +1,4 @@
-// The uptime figure (ADR 0007): of the last 30 days of half-hourly probes (.github/workflows/uptime.yml),
+// The uptime figure (ADR 0007): of the last 30 days of hourly probes (.github/workflows/uptime.yml),
 // how many found the site down. Read from GitHub's record of the probe runs, not from the site, so a
 // site that was down can't fail to record it. A probe that was cancelled or never ran counts for
 // neither side: GitHub sometimes drops a scheduled run, and a missing probe is not an outage.

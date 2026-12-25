@@ -81,12 +81,12 @@
  },
  "upkeep": {
   "path": "server/api/v1.ts",
-  "mark": 39,
+  "mark": 40,
   "cuts": [
    {
-    "start": 35,
-    "end": 40,
-    "code": "export async function health(db: Db, now: Date): Promise<ApiResult> {\n  const ahead = daysAhead(now);\n  const have = await writtenDays(db, ahead);\n  const simulatorAhead = ahead.every((d) => have.has(d));\n  return ok(Health, { status: simulatorAhead ? \"ok\" : \"degraded\", time: now.toISOString(), today: ahead[0]!, simulatorAhead }, \"none\");\n}"
+    "start": 36,
+    "end": 41,
+    "code": "export async function health(db: Db, now: Date, commit: string | null = process.env.VERCEL_GIT_COMMIT_SHA || null): Promise<ApiResult> {\n  const ahead = daysAhead(now);\n  const have = await writtenDays(db, ahead);\n  const simulatorAhead = ahead.every((d) => have.has(d));\n  return ok(Health, { status: simulatorAhead ? \"ok\" : \"degraded\", time: now.toISOString(), today: ahead[0]!, simulatorAhead, commit }, \"none\");\n}"
    }
   ]
  }
