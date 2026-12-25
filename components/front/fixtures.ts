@@ -26,7 +26,7 @@ export const FIXTURES: readonly Fixture[] = [
   {
     key: "boards", title: "The menu boards", tech: "The menu endpoint", claim: "full-stack",
     blurb: "Painted from the menu table and cached, so a rush costs the pantry one read every few minutes.",
-    links: [{ label: "See the board", href: "#board" }],
+    links: [{ label: "See the menu", href: "/order" }],
   },
   {
     key: "till", title: "The till", tech: "Order intake", claim: "full-stack", figure: 0,
@@ -76,11 +76,14 @@ export const FIXTURES: readonly Fixture[] = [
   },
 ];
 
-// TODO(Alex): how "How it's built" reads to a recruiter. The home page's third act lists the
+/** The letter a part wears on the model and in the list beside it. Letters, because the order's stops are numbered. */
+export const letterOf = (k: FixtureKey) => String.fromCharCode(65 + FIXTURES.findIndex((f) => f.key === k));
+
+// TODO(Alex): how "Under the hood" reads to a recruiter. The home page's last act lists the
 // thirteen fixtures under these headings, in this order, and each line lights its bead on the
 // model. Group them the way you'd talk through the system in an interview: by what the visitor
 // touches first, by your two roles (full-stack, test engineer), or by the stages an order goes
-// through. Every key should appear once; four short groups fit the band on a wide screen.
+// through. Every key should appear once; the list beside the model shows the groups one under another.
 export const GROUPS: readonly { title: string; keys: readonly FixtureKey[] }[] = [
   { title: "Serving orders", keys: ["door", "boards", "till", "rail", "pantry"] },
   { title: "Testing & quality", keys: ["scanner", "certificate", "dining"] },

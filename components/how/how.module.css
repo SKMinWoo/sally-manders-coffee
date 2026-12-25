@@ -1,0 +1,104 @@
+/* The board the home page writes on beside the model: the menu in its first act (components/journey), the
+   four jobs in its third (StackBoard). Then the fold under the story, with the code (HowItsBuilt). */
+
+/* ── the board ── */
+.board { display: grid; gap: 10px; }
+.boardTitle { font-size: 32px; line-height: 1; color: var(--red); text-shadow: .03em .04em 0 var(--black); }
+.chalk { display: grid; margin: 6px; padding: 8px 14px; background: var(--black); color: var(--cream); border-radius: 8px; box-shadow: 0 0 0 6px var(--frame); }
+.chalk li + li { border-top: 1px solid #F5EAD01F; }
+.chalk :is(a, button) { width: 100%; text-align: left; display: grid; grid-template-columns: auto minmax(10px, 1fr) auto; gap: 2px 8px; align-items: baseline; padding: 12px 0 11px; text-decoration: none; }
+.chalk b { font: 800 20px/1 var(--font-block), sans-serif; font-variation-settings: "opsz" 72; letter-spacing: .02em; text-transform: uppercase; }
+.chalk i { border-bottom: 2px dotted #F5EAD055; translate: 0 -4px; }
+.chalkFigure { font: 700 17px/1 var(--font-cond), sans-serif; color: var(--mustard); font-variant-numeric: tabular-nums; }
+.chalkSay { grid-column: 1 / -1; max-width: 42ch; font-size: 14px; line-height: 1.4; color: #F5EAD0D9; }
+.chalk :is(a, button):is(:hover, :focus-visible) b { color: var(--mustard); }
+/* a short window: the jobs keep their names and figures, and lose the sentences */
+@container side (max-height: 400px) { .chalkSay { font-size: 13px; line-height: 1.3; } .chalk a { padding: 5px 0 4px; } }
+@container side (max-height: 350px) { .chalkSay { display: none; } }
+
+/* ── the fold ── */
+.how { max-width: calc(1120px + 2 * var(--gutter)); margin: 0 auto; padding: 40px var(--gutter) 20px; scroll-margin-top: 0; overflow-anchor: none; }
+.lede { max-width: 62ch; margin-top: 18px; font-size: 16px; line-height: 1.5; }
+
+.fold { border-top: 2px solid var(--black); border-bottom: 2px solid var(--black); }
+.fold summary { padding: 16px 0; cursor: pointer; }
+.fold summary b { font: 700 17px/1.2 var(--font-cond), sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.fold summary span { display: block; padding-left: 1.1em; font-size: 15px; }
+.fold summary:hover b { color: var(--red); }
+.fold[open] { padding-bottom: 18px; }
+
+.steps { position: relative; margin-top: 26px; }
+.step { font: inherit; }
+.step button { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 0 12px; align-items: center; width: 100%; padding: 11px 14px; text-align: left; border-left: 4px solid #1A16131F; transition: background .2s ease, border-color .2s ease; }
+.step button:hover { background: #EDB23018; }
+.step button[aria-expanded="true"] { border-color: var(--mustard); background: #EDB23030; }
+.stepN { grid-row: 1 / 3; display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid var(--black); border-radius: 50%; font: 800 15px/1 var(--font-cond), sans-serif; background: var(--cream); }
+.step button[aria-expanded="true"] .stepN { background: var(--mustard); }
+.stepName { font: 800 22px/1 var(--font-block), sans-serif; font-variation-settings: "opsz" 72; letter-spacing: .02em; text-transform: uppercase; }
+.stepTech { font: 600 14px/1.25 var(--font-cond), sans-serif; letter-spacing: .03em; }
+
+.panel { min-width: 0; }
+.panelTitle { font: 700 21px/1.2 var(--font-body), sans-serif; }
+.say { max-width: 64ch; margin-top: 4px; font-size: 16px; line-height: 1.5; }
+
+/* the code, on the board's own black in the board's own frame */
+.code { margin: 20px 6px 0; background: var(--black); color: var(--cream); border-radius: 8px; box-shadow: 0 0 0 6px var(--frame); overflow: hidden; }
+.code figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 10px 16px 8px; border-bottom: 1px solid #F5EAD026; font: 500 13px/1.4 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; }
+.code figcaption span { overflow-wrap: anywhere; }
+.code figcaption a { font: 700 13px/1.4 var(--font-cond), sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--mustard); text-underline-offset: 3px; }
+.code pre { margin: 0; padding: 10px 0 12px; font: 400 13px/1.55 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; tab-size: 2; }
+.code pre:focus-visible { outline-offset: -3px; }
+.code code { font: inherit; }
+.cut, .line { display: block; }
+.cut[data-after] { margin-top: 5px; padding-top: 5px; border-top: 1px dashed #F5EAD033; }
+.line { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 0 14px; padding: 0 16px 0 8px; }
+.line[data-mark] { background: #EDB23033; box-shadow: inset 4px 0 0 var(--mustard); }
+.no { text-align: right; color: #F5EAD08F; user-select: none; }
+.src { padding-left: calc(var(--in) + 2ch); text-indent: -2ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment { color: #B9AE96; }
+.string { color: #F2B8A6; }
+.keyword { color: #6FD0C9; }
+.number { color: var(--mustard); }
+.call { color: #F7D58A; }
+
+.proof { display: grid; gap: 14px 28px; margin-top: 16px; }
+/* the module map is drawn for the back office's width; here it would set the height of every layer */
+.proof svg { max-height: 190px; }
+.figure { font-size: 16px; font-weight: 600; line-height: 1.4; }
+.figure + .figure { margin-top: 10px; }
+.figure small { display: block; font-size: 14px; font-weight: 500; color: #1A1613B8; }
+.figure a { text-underline-offset: 3px; }
+
+.foot { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: 26px; font-size: 14px; }
+.foot a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 3px; }
+
+@media (min-width: 1001px) {
+  /* the names down the left, and the open layer beside them. Every panel lies in the one place, so
+     the section is as tall as its tallest and nothing under it moves as the layers change */
+  .steps { display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: repeat(6, auto) 1fr; gap: 2px 40px; }
+  .steps > li { display: contents; }
+  .step { grid-column: 1; }
+  .panel { grid-column: 2; grid-row: 1 / -1; visibility: hidden; opacity: 0; transition: opacity .2s ease, visibility 0s .2s; }
+  .panel[data-open] { visibility: visible; opacity: 1; transition: opacity .25s ease; }
+  .proof { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .proof > figure { margin-top: 0; }
+  /* a link to a layer shows the list and the open panel together, not the name at the top of the screen */
+  .anchor { position: absolute; top: -20px; }
+}
+@media (max-width: 1000px) {
+  .steps { display: grid; gap: 8px; }
+  .steps > li { position: relative; }
+  .anchor { position: absolute; top: -10px; }
+  .step button { min-height: 60px; }
+  .panel { display: none; padding: 14px 0 22px; }
+  .panel[data-open] { display: block; }
+}
+@media (max-width: 560px) {
+  .code { margin-inline: 2px; box-shadow: 0 0 0 4px var(--frame); }
+  .code pre { font-size: 12px; }
+  .line { grid-template-columns: 26px minmax(0, 1fr); gap: 0 8px; padding: 0 10px 0 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel, .panel[data-open], .step button { transition: none; }
+}

@@ -14,7 +14,7 @@ import { pathToFileURL } from "node:url";
 export const FILES = {
   door: { code: ["server/api/v1.ts", "server/api/openapi.ts"], ui: ["e2e/docs.spec.ts"] },
   boards: { code: ["server/menu/repository.ts"], ui: ["e2e/order.spec.ts"] },
-  till: { code: ["server/orders/place.ts", "server/orders/drill.ts"], ui: ["e2e/order.spec.ts", "e2e/drawer.spec.ts"] },
+  till: { code: ["server/orders/place.ts", "server/orders/drill.ts"], ui: ["e2e/order.spec.ts", "e2e/journey.spec.ts"] },
   scanner: { code: ["lib/code128.ts"], ui: ["e2e/barcode.spec.ts"] },
   rail: { code: ["server/orders/wait.ts", "server/orders/repository.ts"], ui: ["e2e/order.spec.ts"] },
   machine: { code: ["eslint-rules/boundaries.mjs"], ui: [] },

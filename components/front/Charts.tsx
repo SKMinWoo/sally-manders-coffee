@@ -178,7 +178,7 @@ function Waits({ d }: { d: NumbersData }) {
   const max = Math.max(60, ...vals) * 1.1;
   const rows = [
     { label: "Typical", today: d.wait.p50, last: d.lastWeekWait.p50 },
-    { label: "Slow (p95)", today: d.wait.p95, last: d.lastWeekWait.p95 },
+    { label: "Slow (1 in 20)", today: d.wait.p95, last: d.lastWeekWait.p95 },
   ];
   const at = (v: number) => ({ transform: `translateX(${(v / max - 1) * 100}%)` });
   return (

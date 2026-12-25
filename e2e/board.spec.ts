@@ -69,8 +69,9 @@ test("the board is open as data", async ({ request }) => {
 });
 
 test("the front page says what the manager is working on, and links to it", async ({ page }) => {
-  await page.goto("/");
-  const line = page.getByText(/^(Testing (?!&)|From .+ the simulation tests|The newest change kept)/);
+  // it hangs in the walkthrough's last layer, which a link can open
+  await page.goto("/#how-upkeep");
+  const line = page.locator("#how-upkeep-panel").getByText(/^(Testing |From .+ the simulation tests|The newest change kept)/);
   await expect(line).toBeVisible();
   await page.getByRole("link", { name: "See the work →" }).click();
   await expect(page).toHaveURL(/\/board$/);
