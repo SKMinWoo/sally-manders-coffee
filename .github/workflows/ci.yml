@@ -327,11 +327,11 @@ jobs:
           INGEST_URL: https://sally-manders-coffee.vercel.app/api/ingest/ci
           CI_INGEST_SECRET: ${{ secrets.CI_INGEST_SECRET }}
 
-  # Exhibit 11 (ADR 0008): the shop on Kubernetes. A throwaway kind cluster, Argo CD installed in it,
+  # Exhibit 4 (ADR 0008): the shop on Kubernetes. A throwaway kind cluster, Argo CD installed in it,
   # and the Helm chart in deploy/chart synced from GitHub at this commit, with the images built here.
   # Then health, asked through the shop's Service, must be ok and name this commit. Not a release
-  # gate: the cluster isn't production. It runs community and upstream images, so it holds no
-  # secrets; the job after it posts the figure.
+  # gate: the cluster isn't production. It runs upstream images, so it holds no secrets;
+  # the job after it posts the figure.
   cluster:
     name: Kubernetes (kind, Argo CD, Helm)
     runs-on: ubuntu-latest
@@ -416,7 +416,7 @@ jobs:
           kubectl get pods -A -o wide || true
           kubectl -n shop describe pods || true
           kubectl -n shop get events --sort-by=.lastTimestamp || true
-          for d in postgres neon-proxy shop; do echo "== $d"; kubectl -n shop logs "deploy/$d" --all-containers --tail=100 || true; done
+          for d in postgres neon-relay shop; do echo "== $d"; kubectl -n shop logs "deploy/$d" --all-containers --tail=100 || true; done
           echo "== seed"; kubectl -n shop logs job/seed --tail=200 || true
           kubectl -n argocd logs deploy/argocd-repo-server --tail=100 || true
           kubectl -n argocd logs statefulset/argocd-application-controller --tail=100 || true
@@ -437,11 +437,11 @@ jobs:
           path: .ci/cluster.json
           retention-days: 3
 
-  # Posts the cluster's figure from main, once the deploy is done. Its own job so the secret never
+  # Posts the cluster's figure from main. Its own job so the secret never
   # shares a runner with the cluster's images; it runs only the repository's own post script.
   cluster-post:
     name: Post the cluster
-    needs: [cluster, deploy]
+    needs: cluster
     if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.cluster.result == 'success' || needs.cluster.result == 'failure') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10

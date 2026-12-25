@@ -1,4 +1,4 @@
-# The throwaway cluster CI makes for exhibit 11 (ci.yml, job cluster). One node. The shop's NodePort
+# The throwaway cluster CI makes for exhibit 4 (ci.yml, job cluster). One node. The shop's NodePort
 # is mapped to the runner's 127.0.0.1:8080, so CI reaches the shop through its Kubernetes Service,
 # with no Ingress controller to install.
 kind: Cluster

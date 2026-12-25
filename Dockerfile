@@ -1,4 +1,4 @@
-# The shop as a container image, for exhibit 11's cluster (deploy/chart, ADR 0008). Vercel never
+# The shop as a container image, for exhibit 4's cluster (deploy/chart, ADR 0008). Vercel never
 # builds this: production is still Vercel's own build.
 #
 #   docker build --target runner --build-arg GIT_COMMIT_SHA=$(git rev-parse HEAD) -t sally-manders .
@@ -6,7 +6,8 @@
 #
 # Two images from one build. `runner` is Next's standalone server and nothing else, run as the
 # unprivileged node user. `tools` is the build stage itself, dev dependencies and source included,
-# for the one-off seed Job (scripts/cluster/seed.ts); it never serves a request.
+# for the one-off seed Job (scripts/cluster/seed.ts) and the relay in front of Postgres
+# (scripts/load/neon-relay.mjs); it never serves a visitor.
 
 # node 24 on Alpine, pinned by the digest of its multi-arch index
 ARG NODE_IMAGE=node:24.22.3-alpine3.24@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5

@@ -35,7 +35,7 @@ spec:
           env:
             - name: DATABASE_URL
               valueFrom: { secretKeyRef: { name: shop-database, key: DATABASE_URL } }
-            - { name: LOCAL_NEON_ENDPOINT, value: {{ .Values.database.proxyEndpoint | quote }} }
+            - { name: LOCAL_NEON_ENDPOINT, value: {{ .Values.database.endpoint | quote }} }
             # Kubernetes sets HOSTNAME to the pod's name, and Next's server listens on HOSTNAME
             - { name: HOSTNAME, value: "0.0.0.0" }
           ports:

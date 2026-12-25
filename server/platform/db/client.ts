@@ -47,7 +47,7 @@ export const LOCAL_NEON_HOST = "db.localtest.me";
 /**
  * Where the driver sends a query over HTTP for this database, or null for the driver's default.
  * Off a single machine, as in the cluster (deploy/chart), 127.0.0.1 is the pod itself, so
- * LOCAL_NEON_ENDPOINT names the proxy's own address. It counts only for the local host name, so
+ * LOCAL_NEON_ENDPOINT names the relay's own address. It counts only for the local host name, so
  * it can never send a real Neon URL, password and all, somewhere else.
  */
 export function localNeonEndpoint(url: string, env: NodeJS.ProcessEnv = process.env): string | null {

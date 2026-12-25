@@ -2,7 +2,9 @@
 // @neondatabase/serverless sends every query as its own POST of { query, params } and expects
 // Postgres's answer as JSON, each value still in Postgres's text form. This answers that from a plain
 // Postgres over a small pool, so the app under load keeps its production driver and pays a round trip
-// for every query. It listens on this machine only, and knows one database: the one it was started on.
+// for every query. It listens on this machine only
+// unless RELAY_HOST says otherwise, as the cluster's does (deploy/chart/templates/relay.yaml), and
+// knows one database: the one it was started on.
 //   PG_URL=postgres://postgres:postgres@127.0.0.1:5432/main node scripts/load/neon-relay.mjs
 
 import { createServer } from "node:http";
@@ -62,7 +64,8 @@ export function relay(pool) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const { default: pg } = await import("pg");
   const max = Number(process.env.RELAY_CONNECTIONS ?? 20), port = Number(process.env.RELAY_PORT ?? 4444);
+  const host = process.env.RELAY_HOST || "127.0.0.1";
   const pool = new pg.Pool({ connectionString: process.env.PG_URL, max });
   pool.on("error", (err) => console.error(`an idle connection dropped: ${err.message}`));
-  relay(pool).listen(port, "127.0.0.1", () => console.log(`Relaying 127.0.0.1:${port}/sql over up to ${max} connections`));
+  relay(pool).listen(port, host, () => console.log(`Relaying ${host}:${port}/sql over up to ${max} connections`));
 }

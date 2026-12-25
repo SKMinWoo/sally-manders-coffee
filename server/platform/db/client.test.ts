@@ -26,9 +26,9 @@ test("only the load test's local host is sent to the relay over plain HTTP; Neon
   assert.equal(localNeonEndpoint("postgres://postgres:postgres@db.localtest.me:5432/main", env({ VERCEL: "1" })), null, "never on Vercel");
 });
 
-test("the cluster names its proxy's address, but only for the local host name", () => {
-  const cluster = env({ LOCAL_NEON_ENDPOINT: "http://neon-proxy:4444/sql" });
-  assert.equal(localNeonEndpoint("postgres://postgres:postgres@db.localtest.me:5432/main", cluster), "http://neon-proxy:4444/sql");
+test("the cluster names its relay's address, but only for the local host name", () => {
+  const cluster = env({ LOCAL_NEON_ENDPOINT: "http://neon-relay:4444/sql" });
+  assert.equal(localNeonEndpoint("postgres://postgres:postgres@db.localtest.me:5432/main", cluster), "http://neon-relay:4444/sql");
   assert.equal(localNeonEndpoint(NEON, cluster), null, "a real Neon URL never goes to the override");
   assert.equal(localNeonEndpoint("postgres://postgres:postgres@db.localtest.me:5432/main", env({ ...cluster, VERCEL: "1" })), null);
 });

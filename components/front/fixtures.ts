@@ -63,7 +63,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     key: "van", title: "The truck", tech: "Deploys", claim: "aks", figure: 0,
-    blurb: "Not built here yet: a container image and a Helm chart that Argo CD will sync to a cluster.",
+    blurb: "The shop packed for the road: on every change it goes into a container image, and Argo CD deploys it from a Helm chart to a throwaway Kubernetes cluster, which has to answer as this version. The live site ships on Vercel.",
   },
   {
     key: "pantry", title: "The pantry", tech: "Postgres on Neon", claim: "full-stack", figure: 0,

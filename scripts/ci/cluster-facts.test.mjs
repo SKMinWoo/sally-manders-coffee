@@ -11,7 +11,7 @@ const app = { status: { resources: Array.from({ length: 8 }, () => ({})) } };
 const pods = (shopReady = true) => ({
   items: [
     pod("postgres", "database", true),
-    pod("neon-proxy", "database-proxy", true),
+    pod("neon-relay", "database-relay", true),
     pod("seed", "seed", false, "Succeeded"),
     pod("shop", "service", true),
     pod("shop", "service", shopReady),

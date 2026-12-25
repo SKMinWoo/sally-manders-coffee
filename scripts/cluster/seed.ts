@@ -1,9 +1,9 @@
 // The cluster's seed Job (deploy/chart/templates/seed-job.yaml): readies the in-cluster Postgres the
-// way production's Neon is readied. It waits for Neon's proxy, applies the migrations, then writes
+// way production's Neon is readied. It waits for the relay, applies the migrations, then writes
 // the last week, today and tomorrow, and yesterday's brief. Until today and tomorrow are written,
 // health says "degraded", so Argo CD syncs this before the shop starts (ADR 0008).
 //   DATABASE_URL=postgres://postgres:postgres@db.localtest.me:5432/main \
-//   LOCAL_NEON_ENDPOINT=http://neon-proxy:4444/sql node --import tsx scripts/cluster/seed.ts
+//   LOCAL_NEON_ENDPOINT=http://neon-relay:4444/sql node --import tsx scripts/cluster/seed.ts
 
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/neon-http/migrator";

@@ -1,0 +1,63 @@
+# Wave 1: the relay in front of Postgres, the load test's own (scripts/load/neon-relay.mjs, ADR 0009).
+# It answers the one HTTP call Neon's driver makes, so the shop's pods run on their production driver.
+# It runs from the tools image, which CI has just built, and connects on the first query it is sent.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: neon-relay
+  labels:
+    {{- include "shop.labels" . | nindent 4 }}
+    app.kubernetes.io/name: neon-relay
+    app.kubernetes.io/component: database-relay
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: neon-relay
+  template:
+    metadata:
+      labels:
+        {{- include "shop.labels" . | nindent 8 }}
+        app.kubernetes.io/name: neon-relay
+        app.kubernetes.io/component: database-relay
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # node, in the node image
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: neon-relay
+          image: "{{ .Values.tools.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          command: ["node", "scripts/load/neon-relay.mjs"]
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: shop-database, key: POSTGRES_PASSWORD } }
+            - { name: PG_URL, value: "postgres://postgres:$(POSTGRES_PASSWORD)@postgres:5432/main" }
+            # reached from the other pods, through the Service below
+            - { name: RELAY_HOST, value: "0.0.0.0" }
+          ports:
+            - { name: http, containerPort: 4444 }
+          readinessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 2
+          securityContext:
+            {{- include "shop.restricted" . | nindent 12 }}
+          resources:
+            requests: { cpu: 100m, memory: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: neon-relay
+  labels:
+    {{- include "shop.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  selector:
+    app.kubernetes.io/name: neon-relay
+  ports:
+    - { name: http, port: 4444, targetPort: http }
