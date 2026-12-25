@@ -1,11 +1,11 @@
 // The rule that makes a deploy zero-downtime: migrations run before the new code goes live, so for
-// a minute the old code runs against the new schema. Every migration may therefore only expand it
+// a while the old code runs against the new schema. Every migration may therefore only expand it
 // (add a table, a nullable column, an index, an enum value), never take away or tighten anything
 // the running code relies on. A contraction ships in two deploys: the code stops using the thing
 // first, then a later migration removes it, marked on its own line with
 //   -- contract-ok: <why the live code no longer needs it>
 // Checked by the unit tests on every pull request (expand-only.test.mjs runs it over drizzle/),
-// and again by the deploy before it migrates production.
+// and again as main goes live.
 //   node scripts/ci/expand-only.mjs        exits 1, naming each statement, if any migration contracts
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -34,6 +34,11 @@ export const statements = (text) =>
  */
 export function contractions(text) {
   const all = statements(text);
+  // columns this migration adds: a rule on one alone can't refuse a write from code that has never heard of it
+  const added = new Set(all.flatMap((s) => {
+    const t = s.match(/^ALTER\s+TABLE\s+(?:ONLY\s+)?(?:"?\w+"?\.)?"?(\w+)"?/im)?.[1];
+    return [...s.matchAll(/\bADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?"?(\w+)"?/gi)].filter(() => !/\bDEFAULT\b/i.test(s)).map((m) => `${t}.${m[1]}`);
+  }));
   const created = new Set(all.flatMap((s) => [...s.matchAll(/\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?"?(\w+)"?/gi)].map((m) => m[1])));
   const out = [];
   for (const s of all) {
@@ -44,6 +49,8 @@ export function contractions(text) {
     if (rule) out.push({ statement: sql, why: rule[1] });
     else if (table && !created.has(table)) {
       // a new rule on a table the live code writes to: rows it writes may now be refused
+      const unique = sql.match(/\bUNIQUE\s*\(([^)]*)\)\s*;?$/i)?.[1].split(",").map((c) => c.trim().replace(/"/g, ""));
+      if (unique?.some((c) => added.has(`${table}.${c}`))) continue; // the live code leaves it null, and nulls never clash
       if (/\bADD\s+(CONSTRAINT|PRIMARY\s+KEY|UNIQUE|CHECK|FOREIGN\s+KEY)\b/i.test(sql) && !/\bNOT\s+VALID\b/i.test(sql))
         out.push({ statement: sql, why: "adds a rule the live code's writes may break" });
       // a required column with nothing to fill it: the live code's inserts don't name it

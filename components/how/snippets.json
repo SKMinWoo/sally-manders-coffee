@@ -1,0 +1,93 @@
+{
+ "page": {
+  "path": "app/order/RailCheck.tsx",
+  "mark": 39,
+  "cuts": [
+   {
+    "start": 36,
+    "end": 40,
+    "code": "const key = useRef(\"\");\nconst field = useRef<HTMLInputElement>(null);\nuseEffect(() => {\n  key.current = crypto.randomUUID?.() ?? \"\";\n}, [payload]);"
+   },
+   {
+    "start": 42,
+    "end": 42,
+    "code": "  <form action={action} onSubmit={() => { field.current!.value = key.current; }} className={`${s.form} ${className ?? \"\"}`}>"
+   },
+   {
+    "start": 45,
+    "end": 49,
+    "code": "    <input type=\"hidden\" name=\"lines\" value={payload} />\n    <input ref={field} type=\"hidden\" name=\"key\" defaultValue=\"\" />\n    <button className={s.go} type=\"submit\" disabled={!items || pending}>\n      {pending ? \"Hanging it up…\" : \"Put it on the rail\"}\n    </button>"
+   }
+  ]
+ },
+ "server": {
+  "path": "server/orders/place.ts",
+  "mark": 92,
+  "cuts": [
+   {
+    "start": 90,
+    "end": 92,
+    "code": "for (let attempt = 1; attempt <= TICKET_TRIES; attempt++) {\n  const rail = await time(\"ticket\", () => readRail(db, day, visitorHash, new Date(+now - limits.windowMs), requestKey));\n  if (rail.already) return { ...(await replay(db, rail.already, rows)), spans };"
+   },
+   {
+    "start": 98,
+    "end": 106,
+    "code": "  const stored = await time(\"store\", async () => {\n    try {\n      await insertOrder(db, { publicId, day, ticket, placedAt: now, readyAt, subtotalCents: subtotal, taxCents: taxCents(subtotal), visitorHash, requestKey }, rows);\n      return true;\n    } catch (err) {\n      if (isUniqueViolation(err)) return false;\n      throw err;\n    }\n  });"
+   }
+  ]
+ },
+ "data": {
+  "path": "server/platform/db/schema.ts",
+  "mark": 62,
+  "cuts": [
+   {
+    "start": 37,
+    "end": 37,
+    "code": "export const orders = pgTable(\"orders\", {"
+   },
+   {
+    "start": 59,
+    "end": 62,
+    "code": "  requestKey: text(),\n}, (t) => [\n  unique(\"orders_day_ticket\").on(t.day, t.ticket),\n  unique(\"orders_request_key\").on(t.requestKey),"
+   },
+   {
+    "start": 65,
+    "end": 67,
+    "code": "  check(\"orders_ready_after_placed\", sql`${t.readyAt} > ${t.placedAt}`),\n  check(\"orders_money_whole\", sql`${t.subtotalCents} > 0 and ${t.taxCents} >= 0`),\n]);"
+   }
+  ]
+ },
+ "tests": {
+  "path": "server/orders/place.test.ts",
+  "mark": 122,
+  "cuts": [
+   {
+    "start": 117,
+    "end": 126,
+    "code": "test(\"the same check sent twice with its key is one order: at once, and again later\", async () => {\n  const me = fresh(), requestKey = crypto.randomUUID();\n  const both = await Promise.all([0, 1].map(() => placeVisitorOrder(db, drip, { visitorHash: me, now: at(60), requestKey })));\n  const later = await placeVisitorOrder(db, drip, { visitorHash: me, now: at(65), requestKey });\n  const got = [...both, later].map((r) => (r.ok ? r : assert.fail(r.message)));\n  assert.equal(new Set(got.map((r) => r.publicId)).size, 1);\n  assert.deepEqual(got.map((r) => r.replayed).sort(), [false, true, true]);\n  assert.equal(later.ok && later.rows, 0);\n  assert.equal((await mine(me)).length, 1);\n});"
+   }
+  ]
+ },
+ "release": {
+  "path": ".github/workflows/ci.yml",
+  "mark": 49,
+  "cuts": [
+   {
+    "start": 40,
+    "end": 49,
+    "code": "- name: No high-severity holes in shipped packages\n  id: audit\n  run: npm audit --omit=dev --audit-level=high\n- id: types\n  run: npm run typecheck\n- id: lint\n  run: npm run lint\n# the tests, counted into .ci/ (results, coverage and lcov) for the gate, SonarCloud and /office\n- id: tests\n  run: npm run test:ci"
+   }
+  ]
+ },
+ "upkeep": {
+  "path": "server/api/v1.ts",
+  "mark": 40,
+  "cuts": [
+   {
+    "start": 36,
+    "end": 41,
+    "code": "export async function health(db: Db, now: Date, commit: string | null = process.env.VERCEL_GIT_COMMIT_SHA || null): Promise<ApiResult> {\n  const ahead = daysAhead(now);\n  const have = await writtenDays(db, ahead);\n  const simulatorAhead = ahead.every((d) => have.has(d));\n  return ok(Health, { status: simulatorAhead ? \"ok\" : \"degraded\", time: now.toISOString(), today: ahead[0]!, simulatorAhead, commit }, \"none\");\n}"
+   }
+  ]
+ }
+}

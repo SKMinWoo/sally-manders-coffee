@@ -184,7 +184,7 @@ function aiFigures(b: BriefCounts, gap: StoredFact | undefined, now: Date): Figu
   return out;
 }
 
-/** 0.55 s at GM is a P95 in seconds; under a second the shop's read better in ms. */
+/** Seconds from a second up; under one, ms read better. */
 const latency = (ms: number) => (ms < 1000 ? `${n(ms)} ms` : `${(ms / 1000).toFixed(2)} s`);
 
 /** The load test's run, and its slowest endpoint. The rest of the endpoints are in the chart. */
@@ -213,28 +213,29 @@ function loadChart(f: StoredFact | undefined): Chart | null {
 }
 
 /**
- * Uptime rounded down, never up: one failed probe in 1,440 is 99.93%, and must not print as 100%.
+ * Uptime rounded down, never up: one failed probe in 720 is 99.86%, and must not print as 100%.
  * Only a month with no failure at all reads 100%.
  */
 const uptimePct = (probes: number, failed: number) => (failed ? Math.floor(((probes - failed) / probes) * 10_000) / 100 : 100);
 
-/** Every deploy counted live, the last one's switch and smoke test, and the uptime probe's month. */
+/** The uptime probe's month, then every deploy counted live, and the last one's switch and smoke test. */
 function deployFigures(counts: { deploys: number; clean: number }, last: StoredFact | undefined, up: StoredFact | undefined, now: Date): Figure[] {
   const out: Figure[] = [];
-  if (counts.deploys)
-    out.push(live("Production deploys through the pipeline, none dropping a request", counts.clean, `${n(counts.clean)} of ${n(counts.deploys)}`, now));
-  if (last) {
-    const d = last.value as FactValue<"deploy">;
-    out.push(
-      fromCi(`Requests failed while the last deploy switched over, probed every second (longest wait ${latency(d.probe.longestGapMs)})`, d.probe.failed, `${n(d.probe.failed)} of ${n(d.probe.requests)}`, last),
-      fromCi(`Push to live, with ${d.migrations.applied ? `${n(d.migrations.applied)} new migration${d.migrations.applied === 1 ? "" : "s"}` : "no new migrations"}`, d.liveMs, minSec(d.liveMs), last),
-      fromCi("Smoke checks on the live site after", d.smoke.passed, `${n(d.smoke.passed)} of ${n(d.smoke.checks)}`, last),
-    );
-  }
   if (up) {
     const u = up.value as FactValue<"uptime">;
     const p = uptimePct(u.probes, u.failed);
-    out.push(fromCi(`Uptime, ${n(u.probes)} probes over ${n(u.days)} days`, p, `${p}%`, up));
+    out.push(fromCi(`Uptime, ${n(u.probes)} probes over ${n(u.days)} day${u.days === 1 ? "" : "s"}`, p, `${p}%`, up));
+  }
+  if (counts.deploys)
+    out.push(live("Deploys watched, and those that went live without a failed request or check", counts.clean, `${n(counts.clean)} of ${n(counts.deploys)}`, now));
+  if (last) {
+    const d = last.value as FactValue<"deploy">;
+    out.push(
+      fromCi(`Requests failed while the last deploy switched over, asked every second (longest wait ${latency(d.probe.longestGapMs)})`, d.probe.failed, `${n(d.probe.failed)} of ${n(d.probe.requests)}`, last),
+      fromCi("Push to live", d.liveMs, minSec(d.liveMs), last),
+      fromCi("Smoke checks on the live site after", d.smoke.passed, `${n(d.smoke.passed)} of ${n(d.smoke.checks)}`, last),
+      fromCi("Migrations so far, each one checked to only add to the schema", d.migrations, n(d.migrations), last),
+    );
   }
   return out;
 }

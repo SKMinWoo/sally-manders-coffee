@@ -28,7 +28,10 @@ const nextConfig: NextConfig = {
   // node_modules it traces. Vercel's build never sets it, and builds as it always has.
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   basePath: base || undefined,
-  env: { NEXT_PUBLIC_SHOP_BASE: base }, // for the few fetches that build their own URLs
+  env: {
+    NEXT_PUBLIC_SHOP_BASE: base, // for the few fetches that build their own URLs
+    NEXT_PUBLIC_SHOP_SHA: process.env.VERCEL_GIT_COMMIT_SHA ?? "", // source links name this build's commit (lib/site.ts)
+  },
   // PGlite loads its WebAssembly from beside its own files, so it runs from node_modules unbundled.
   serverExternalPackages: ["@electric-sql/pglite"],
   // the home page's model renders ask for 90 (components/front/Model.tsx); everything else keeps 75

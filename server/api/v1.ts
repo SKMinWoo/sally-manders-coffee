@@ -42,7 +42,7 @@ export function buildCommit(env: NodeJS.ProcessEnv = process.env): string | null
   return /^[0-9a-f]{40}$/.test(sha) ? sha : null;
 }
 
-/** `commit` is the build's own (buildCommit), which a deploy watches for (scripts/deploy/ship.mjs). */
+/** `commit` is the build's own (buildCommit), which a deploy watches for (scripts/deploy/watch.mjs). */
 export async function health(db: Db, now: Date, commit: string | null = buildCommit()): Promise<ApiResult> {
   const ahead = daysAhead(now);
   const have = await writtenDays(db, ahead);

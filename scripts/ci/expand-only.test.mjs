@@ -16,6 +16,8 @@ test("expanding passes: new tables (tightened as they are made), nullable column
     'CREATE INDEX "orders_note" ON "orders" USING btree ("note");',
     "ALTER TYPE \"public\".\"menu_group\" ADD VALUE 'tea';",
     'ALTER TABLE "orders" ADD CONSTRAINT "orders_note_short" CHECK (length("note") < 200) NOT VALID;',
+    // the request key (0005): unique, but new and empty, so no row the live code writes can clash
+    'ALTER TABLE "orders" ADD COLUMN "request_key" text;--> statement-breakpoint\nALTER TABLE "orders" ADD CONSTRAINT "orders_request_key" UNIQUE("request_key");',
   ];
   for (const sql of ok) assert.deepEqual(why(sql), [], sql);
 });
@@ -29,6 +31,7 @@ test("contracting fails, each with what it would break", () => {
     'ALTER TABLE "orders" ALTER COLUMN "visitor_hash" SET NOT NULL;': "makes a column required that the live code may leave empty",
     'ALTER TABLE "orders" ADD COLUMN "till" text NOT NULL;': "adds a required column the live code's inserts leave out",
     'ALTER TABLE "orders" ADD CONSTRAINT "orders_one_ticket" UNIQUE("ticket");': "adds a rule the live code's writes may break",
+    [`ALTER TABLE "orders" ADD COLUMN "till" text DEFAULT 'one';--> statement-breakpoint\nALTER TABLE "orders" ADD CONSTRAINT "orders_till" UNIQUE("till");`]: "adds a rule the live code's writes may break",
     'DELETE FROM "sim_days";': "deletes rows the live code may be reading",
   };
   for (const [sql, reason] of Object.entries(bad)) assert.deepEqual(why(sql), [reason], sql);

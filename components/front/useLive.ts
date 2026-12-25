@@ -13,6 +13,8 @@ export interface NumbersData {
   /** waits, placed to ready, in seconds: today so far and last week to the same time */
   wait: { p50: number | null; p95: number | null };
   lastWeekWait: { p50: number | null; p95: number | null };
+  /** these are yesterday's, whole: today has hardly begun, so there is nothing live to ask for */
+  yesterday?: boolean;
   /** the shop's instant these figures run to */
   asOf: number;
 }
@@ -34,7 +36,7 @@ export function useLive(initial: NumbersData, base: string, active: boolean, fro
   const asked = useRef(0); // the last `fresh` a request carried
 
   useEffect(() => {
-    if (frozen || !active) return;
+    if (frozen || !active || initial.yesterday) return;
     let stop = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const poll = async () => {
@@ -80,7 +82,7 @@ export function useLive(initial: NumbersData, base: string, active: boolean, fro
       stop = true;
       clearTimeout(timer);
     };
-  }, [active, frozen, base, fresh]);
+  }, [active, frozen, base, fresh, initial.yesterday]);
 
   return data;
 }

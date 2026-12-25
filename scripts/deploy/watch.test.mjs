@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { probeStats, smokeProblem, SMOKE } from "./ship.mjs";
+import { probeStats, smokeProblem, SMOKE } from "./watch.mjs";
 
 const at = (...oks) => oks.map((ok, i) => ({ at: 1000 + i * 1000, ok }));
 
@@ -27,6 +27,6 @@ test("the smoke test: a page must be the shop's, an endpoint must answer JSON, a
 });
 
 test("the smoke test covers every page and the API's read endpoints", () => {
-  assert.deepEqual(SMOKE.filter((c) => c.html).map((c) => c.path), ["/", "/order", "/behind", "/office", "/docs"]);
+  assert.deepEqual(SMOKE.filter((c) => c.html).map((c) => c.path), ["/shop", "/shop/order", "/shop/behind", "/shop/board", "/shop/office", "/shop/office/twelve-factor", "/shop/docs"]);
   assert.ok(SMOKE.some((c) => c.path === "/api/v1/openapi.json"));
 });
