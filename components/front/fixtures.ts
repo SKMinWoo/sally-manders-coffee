@@ -71,7 +71,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     key: "dining", title: "The dining room", tech: "A load test", claim: "performance", figure: 0,
-    blurb: "Not on main yet: a load test run in CI. Each seat stands for a database connection.",
+    blurb: "JMeter sends twenty visitors through every page and the API for three minutes, against a copy built in CI, never the live shop. Each seat stands for a database connection.",
     links: [{ label: "What the test found", href: "/office#performance" }],
   },
 ];

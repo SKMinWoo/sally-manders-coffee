@@ -10,7 +10,7 @@ const meta = cutaway as unknown as Meta;
 const PEG = "M-.16 0 L-.13 -.6 Q-.13 -.71 0 -.71 Q.13 -.71 .13 -.6 L.16 0 Z M0 -.97 a.125 .125 0 1 0 .0001 0 Z";
 
 /**
- * The load test's finding as a still, not a scenario: the dining room at the run's peak, every
+ * The load test's first finding as a still, not a scenario: the dining room at that run's peak, every
  * seat taken, a line out of the door, and the request Postgres turned away. It sits on /office
  * beside the exhibit it illustrates.
  */
@@ -51,14 +51,16 @@ export function LoadTest() {
           <div><dt>Refused: &ldquo;too many clients&rdquo;</dt><dd>4</dd></div>
         </dl>
         <p>
-          Each seat stands for a connection to Postgres. Under load they ran out first: four requests for{" "}
-          <code>/office</code>, the page that asks the most of the pantry at once, were turned away. The cause was
-          the test rig, not the shop: its proxy opened a fresh connection for every query. Pooling is on now; the
-          re-run is pending.
+          What the first runs found. Each seat stands for a connection to Postgres, and under load they ran
+          out first: four requests for <code>/office</code>, the page that asks the most of the pantry at once,
+          were turned away. The cause was the test rig, not the shop. The proxy standing in for Neon opened a
+          fresh connection for every query, and with pooling on it still failed one request in twenty. With a
+          small relay in its place the same twenty visitors got 99.6 answers a second and no errors. The figures
+          higher on this card are the latest run&rsquo;s.
         </p>
         <p className={`cond ${s.source}`}>
           From CI runs <a href={`${RUNS}/43810056969`}>43810056969</a> and <a href={`${RUNS}/43814199719`}>43814199719</a>, 15 Nov
-          2026, in an open pull request · never run against the live shop · twelve seats is illustrative: the runs
+          2026, <a href={`${RUNS}/45672403824`}>45672403824</a>, 25 Nov, and <a href={`${RUNS}/51711603729`}>51711603729</a>, 24 Dec · never run against the live shop · twelve seats is illustrative: the runs
           didn&rsquo;t record Postgres&rsquo;s connection limit
         </p>
       </figcaption>
