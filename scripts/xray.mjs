@@ -23,7 +23,7 @@ export const FILES = {
   certificate: { code: [".github/workflows/ci.yml"], ui: ["e2e/visual.spec.ts"] },
   pantry: { code: ["server/platform/db/schema.ts", "server/platform/db/client.ts"], ui: [] },
   clock: { code: [".github/workflows/uptime.yml", "scripts/ci/uptime.mjs", "scripts/deploy/watch.mjs", "scripts/ci/expand-only.mjs"], ui: [] },
-  van: { code: [], ui: [] },
+  van: { code: ["deploy/chart/templates/shop.yaml", "deploy/argocd/application.yaml", "Dockerfile", "scripts/ci/cluster-facts.mjs"], ui: [] },
   dining: { code: ["load/shop.jmx", "scripts/ci/load-facts.mjs", "scripts/load/neon-relay.mjs"], ui: [] },
 };
 
