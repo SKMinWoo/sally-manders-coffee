@@ -25,6 +25,9 @@ playwright-report/
 # what a CI run measured (scripts/ci/), posted to /office
 .ci/
 
+# drafts a model wrote for the evals (scripts/eval-brief.ts)
+/.eval/
+
 # Vercel's local link
 .vercel/
 

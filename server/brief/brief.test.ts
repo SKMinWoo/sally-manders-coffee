@@ -157,3 +157,39 @@ test("the guard turns back every way of spelling a number, and leaves ordinary w
     assert.ok(!guard(`Sales came to {sales}, ${w} more or less.`, keys).ok, w);
   assert.ok(guard("Sales came to {sales}, and no one waited at once.", keys).ok);
 });
+
+/** Every way English spells a whole number up to 999, and its ordinal, plural and "-fold". */
+function spellings(): string[] {
+  const small = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
+  const tens = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+  const odd: Record<string, string> = { one: "first", two: "second", three: "third", five: "fifth", eight: "eighth", nine: "ninth", twelve: "twelfth" };
+  const irregular = new RegExp(`(?:${Object.keys(odd).join("|")})$`); // at the end of "twentyfive" too
+  const ordinal = (w: string) => (irregular.test(w) ? w.replace(irregular, (l) => odd[l]!) : w.endsWith("y") ? `${w.slice(0, -1)}ieth` : `${w}th`);
+  const plural = (w: string) => (w.endsWith("y") ? `${w.slice(0, -1)}ies` : w.endsWith("x") ? `${w}es` : `${w}s`);
+  const under100 = [...small, ...tens.flatMap((t) => [t, ...small.slice(1, 10).flatMap((s) => [`${t}-${s}`, `${t} ${s}`, `${t}${s}`])])];
+  const all = [...under100, ...small.slice(1, 10).flatMap((h) => [`${h} hundred`, ...under100.slice(1).map((r) => `${h} hundred and ${r}`)])];
+  const scales = ["hundred", "thousand", "million", "billion"].flatMap((s) => [s, `${s}s`, `a ${s}`, `${s}th`, `${s}ths`, `${s}fold`]);
+  return [...all.flatMap((w) => [w, ordinal(w), plural(w)]), ...small.slice(2).flatMap((w) => [`${w}fold`, `${w}-fold`]), ...scales];
+}
+
+test("the guard turns back every number up to 999 spelled out, as a count, an ordinal, a fraction or a plural", () => {
+  // these three are ordinary words too ("no one", "at first", "a second barista"), and the guard says so
+  const allowed = new Set(["one", "ones", "first", "second"]);
+  const words = spellings().filter((w) => !allowed.has(w));
+  assert.ok(words.length > 3000, `only ${words.length} spellings; is the list right?`);
+  assert.deepEqual(words.filter((w) => guard(`{orders} orders, ${w} of them early.`, KEYS).ok), []);
+  assert.deepEqual(words.filter((w) => guard(`${w.toUpperCase()}: {orders} orders.`, KEYS).ok), []);
+});
+
+test("the guard turns back the amounts that slipped past it, and a figure changed from outside its braces", () => {
+  for (const w of ["Hundreds of", "a fifth of", "two-fifths of", "a tenth of", "tripling", "doubling", "halving", "quadruple", "a one-minute wait and", "nought", "ten per cent of", "ｔｗｏ", "tw\u200Bo"])
+    assert.ok(!guard(`${w} our {orders} orders.`, KEYS).ok, w);
+  // "${takings}" is from a real note (the board's, 2026-12-01): it printed "$$1,861"
+  for (const d of ["We took ${takings}.", "{orders}k orders.", "{orders}% of orders."]) assert.ok(!guard(d, KEYS).ok, d);
+});
+
+test("the guard leaves words that only look like numbers alone", () => {
+  for (const w of ["often", "attention", "a tense morning", "weight", "freight", "tonight", "halo", "behalf", "someone", "at one point", "at first", "a second barista", "once", "both", "a few", "most", "halfway"])
+    assert.ok(guard(`{orders} orders, ${w}, on {weekday}.`, KEYS).ok, w);
+  assert.ok(guard("{weekday}'s {topItem}s sold best, {orders} in all.", KEYS).ok, "a figure can be possessive or plural");
+});

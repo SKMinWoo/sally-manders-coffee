@@ -7,7 +7,7 @@ import { addDays, shopToday, type ShopDate } from "@/lib/time";
 import type { Db } from "@/server/platform/db/client";
 import { dayFigures, type BriefFigure } from "./figures";
 import { guard } from "./guard";
-import { askModel, type ModelConfig } from "./model";
+import { askModel, type Draft, type ModelConfig } from "./model";
 import { hasBrief, insertBrief } from "./repository";
 
 export type WriteResult =
@@ -26,6 +26,9 @@ function prompt(figures: readonly BriefFigure[]): string {
   const lines = figures.map((f) => `{${f.key}}: ${f.label} (${f.display})`);
   return `Yesterday's figures:\n${lines.join("\n")}\n\nWrite the note.`;
 }
+
+/** Asks the model for a note on these figures: the daily job's one call, and the one the evals make. */
+export const draftBrief = (figures: readonly BriefFigure[], cfg: ModelConfig): Promise<Draft> => askModel(SYSTEM, prompt(figures), cfg);
 
 /** The note when no model writes it: plain, and built only from the figures there are. */
 export function template(figures: readonly BriefFigure[]): string {
@@ -51,7 +54,7 @@ export async function writeBrief(db: Db, now: Date, cfg: BriefConfig = {}): Prom
   let guarded = false;
 
   if (cfg.key) {
-    const draft = await askModel(SYSTEM, prompt(figures), { ...cfg, key: cfg.key });
+    const draft = await draftBrief(figures, { ...cfg, key: cfg.key });
     const verdict = draft.ok ? guard(draft.text, keys) : { ok: false as const, reason: draft.reason };
     if (verdict.ok) {
       body = verdict.body;

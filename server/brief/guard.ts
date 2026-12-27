@@ -4,14 +4,37 @@
 //
 //   - every {key} must be one of the day's figures;
 //   - outside the braces, no digit of any script (\p{N} also catches "½", "²" and "٣");
-//   - and no number spelled out, since "twice as busy" is a figure too.
+//   - no number spelled out, since "twice as busy" is a figure too;
+//   - and nothing beside a figure that changes it ("{orders}k", "${takings}").
 //
 // It checks numbers, not reasons. A draft saying the rain kept people in would pass, which is why
 // the prompt forbids causes the figures don't show, and why the page says what the guard checks.
-// "one" is allowed, because "no one" and "one of" are how people write; the rest are not.
+// "one" is allowed, because "no one" and "one of" are how people write, unless it measures something
+// ("one minute"). So are "first" and "second", and words for an amount that name no number ("a few",
+// "both", "most"): the guard can't tell a loose "a few" from a wrong one. Everything else that counts
+// is turned back, in every form it takes: hundreds, a fifth, twenties, tripling, tenfold.
 
-const NUMBER_WORDS =
-  /\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozens?|couple|zero|half|halves|halved|thirds?|quarters?|twice|thrice|doubled?|tripled?|quadrupled?|tenfold|percent)\b/i;
+const TO_NINE = "two|three|four|five|six|seven|eight|nine";
+const TENS = "twent|thirt|fort|fift|sixt|sevent|eight|ninet"; // "twenty", "twenties", "twentieth", "twentyfive"
+const TEENS = "ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen";
+const SCALES = "hundred|thousand|million|billion|trillion";
+const ORDINALS = "third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|(?:thir|four|fif|six|seven|eigh|nine)teenth";
+
+const NUMBER_WORDS = new RegExp(
+  "\\b(?:" +
+    [
+      `(?:${TO_NINE}|${TEENS}|${SCALES})(?:e?s|-?fold)?`,
+      `(?:${TENS})(?:y(?:-?fold|(?:one|first|second|${TO_NINE}|${ORDINALS})(?:e?s)?)?|ies|ieths?)`,
+      `(?:${ORDINALS}|(?:${SCALES})th)s?`,
+      "zero(?:e?s|th)?|nought|naught|dozens?|couples?",
+      "hal(?:f|ves|ved?|ving)|quarter(?:s|ed|ing)?|twice|thrice",
+      "(?:doubl|tripl|trebl|quadrupl|quintupl)(?:e|es|ed|ing|y)",
+      "percent|per[ -]cent",
+      "one[ -](?:minute|second|dollar|cent)s?",
+    ].join("|") +
+    ")\\b",
+  "i",
+);
 
 /** Longest body kept: a brief is a few sentences on a note, not a report. */
 export const MAX_CHARS = 700;
@@ -41,8 +64,14 @@ export function guard(draft: string, keys: ReadonlySet<string>): Verdict {
   if (/[{}]/.test(words)) return no("it left a brace that isn't a figure");
   const digit = /\S*\p{N}\S*/u.exec(words);
   if (digit) return no(`it wrote ${quote(digit[0])} itself`);
-  const spelled = NUMBER_WORDS.exec(words);
+  // look-alike letters and invisible characters can't hide a number: "ｔｗｏ" and "tw\u200Bo" are both "two"
+  const spelled = NUMBER_WORDS.exec(words.normalize("NFKC").replace(/\p{Cf}/gu, ""));
   if (spelled) return no(`it spelled out ${quote(spelled[0])}`);
+  // a figure comes with its own sign and scale, so one added beside it changes it: "${takings}", "{orders}k"
+  const sign = /[\p{Sc}%‰]/u.exec(words);
+  if (sign) return no(`it added ${quote(sign[0])} to a figure`);
+  const scaled = /\{[A-Za-z]+\}(?:k|m|bn|x)\b/i.exec(body);
+  if (scaled) return no(`it changed a figure: ${quote(scaled[0])}`);
   return { ok: true, body };
 }
 

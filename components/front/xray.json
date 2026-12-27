@@ -135,11 +135,11 @@
   "code": [
    {
     "path": "server/brief/guard.ts",
-    "lines": 54
+    "lines": 83
    },
    {
     "path": "server/brief/write.ts",
-    "lines": 73
+    "lines": 76
    }
   ],
   "tests": [
@@ -153,7 +153,11 @@
    },
    {
     "path": "server/brief/brief.test.ts",
-    "count": 11
+    "count": 14
+   },
+   {
+    "path": "server/brief/quality.test.ts",
+    "count": 5
    },
    {
     "path": "server/office/office.test.ts",
@@ -223,7 +227,7 @@
    },
    {
     "path": "server/brief/brief.test.ts",
-    "count": 11
+    "count": 14
    },
    {
     "path": "server/menu/repository.test.ts",

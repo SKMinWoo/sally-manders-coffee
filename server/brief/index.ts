@@ -6,12 +6,13 @@ import { shopDb } from "@/server/platform/db/client";
 import { stoppedAt } from "@/server/platform/clock";
 import { latestBrief } from "./repository";
 
-export { dayFigures, type BriefFigure } from "./figures";
+export { dayFigures, LABELS, type BriefFigure } from "./figures";
 export { endOf } from "./figures";
 export { guard, parts, type Verdict } from "./guard";
 export { askModel, DEFAULT_MODEL, type Draft, type ModelConfig } from "./model";
 export { briefCounts, latestBrief, type Brief, type BriefCounts } from "./repository";
-export { template, writeBrief, type BriefConfig, type WriteResult } from "./write";
+export { CHECKS, flaws, type Check } from "./quality";
+export { draftBrief, template, writeBrief, type BriefConfig, type WriteResult } from "./write";
 
 /** The newest brief, cached five minutes: it changes once a day. */
 export const getLatestBrief = unstable_cache(async () => latestBrief(await shopDb()), ["brief", stoppedAt()], { revalidate: 300 });
