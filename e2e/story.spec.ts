@@ -6,12 +6,13 @@ import { expect, expectNoSidewaysScroll, goToAct, openHome, test } from "./fixtu
 
 const TITLES = [/I build and run whole websites/, /Follow one order/, /Four jobs, one person/, /Under the hood/];
 
-test("wide, every act keeps the shop where it is, with its paper clear of it", async ({ page, isMobile }) => {
-  test.skip(isMobile, "on a phone the paper is in the act, under the model");
-  await openHome(page);
-  for (const [width, height] of [[1440, 900], [1280, 1024], [1280, 720], [1366, 650], [1920, 1080], [1040, 800]] as const) {
+// a test for each size: all six in one came to 24 changes of act, and ran out of time on a slow runner
+for (const [width, height] of [[1440, 900], [1280, 1024], [1280, 720], [1366, 650], [1920, 1080], [1040, 800]] as const) {
+  const size = `at ${width}×${height}`;
+  test(`wide, every act keeps the shop where it is, with its paper clear of it, ${size}`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "on a phone the paper is in the act, under the model");
     await page.setViewportSize({ width, height });
-    const size = `at ${width}×${height}`;
+    await openHome(page);
     let first: { x: number; width: number; height: number } | undefined;
     for (const [i, title] of TITLES.entries()) {
       await goToAct(page, i);
@@ -30,8 +31,8 @@ test("wide, every act keeps the shop where it is, with its paper clear of it", a
       }).toPass({ timeout: 5000 });
     }
     await expectNoSidewaysScroll(page);
-  }
-});
+  });
+}
 
 test("wide, nothing on the menu, the check or the board is cut off", async ({ page, isMobile }) => {
   test.skip(isMobile, "on a phone they are as tall as they need");
