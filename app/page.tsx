@@ -101,7 +101,8 @@ export default async function Shop() {
       <div className={s.lede}>
         <p>
           The café is pretend, but the website really works. I built every part of it, I test every change, and I keep
-          it running. Order something and watch your order go through.
+          it running. I build with Claude Code as my pair: I set the rules, review every change and own what ships.
+          Order something and watch your order go through.
         </p>
         <p className={s.cta}>
           <Link href="/order" data-go="1">Follow one order</Link>

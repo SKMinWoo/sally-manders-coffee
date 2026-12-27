@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { CLAIMS } from "./claims";
 
 // /office and /api/v1/engineering quote the résumé "word for word". resume.txt is the PDF's text
-// (Alexander_Kim_Resume_Web_v2.pdf, 2026-11-23), so a résumé edit means replacing it, and any quote
+// (public/Alex_Kim_Resume.pdf on the portfolio, as served since 2026-12-22), so a résumé edit means replacing it, and any quote
 // that drifts from it, or a claim Alex has retracted, fails here instead of in front of a recruiter.
 
 const flat = (s: string) => s.replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
@@ -21,7 +21,7 @@ test("every claim quotes its résumé bullet whole, word for word", () => {
   }
 });
 
-const RETRACTED = [/81%/, /2\.97/, /0\.55s/, /24,700/, /took over/i, /since 2019/i, /since 2022/i, /5\.29%/, /172K/i, /Sev-1/i, /CQRS/, /MediatR/];
+const RETRACTED = [/81%/, /2\.97/, /0\.55s/, /24,700/, /took over/i, /since 2019/i, /since 2022/i, /5\.29%/, /172K/i, /Sev-1/i, /CQRS/, /MediatR/, /no-op change detection/i];
 
 test("no claim Alex has retracted is quoted or restated", () => {
   const said = readFileSync(join(__dirname, "claims.ts"), "utf8");
