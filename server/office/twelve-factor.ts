@@ -62,9 +62,13 @@ export const FACTORS: Factor[] = [
     n: 5,
     name: "Build, release, run",
     asks: "Keep building, releasing and running strictly apart.",
-    here: "next build makes an immutable build; Vercel releases it as a deployment with its own URL, and a deployment never changes once made. Rolling back is pointing production at an earlier one.",
-    evidence: [{ label: "The build step in CI", path: ".github/workflows/ci.yml" }],
-    gap: "Migrations are still run by hand before a release that needs one. Exhibit 8 puts them in the pipeline, between the checks and the deploy.",
+    here: "next build makes an immutable build; Vercel releases it as a deployment with its own URL, and a deployment never changes once made. The site moves onto it only when it is ready, and a job watches from outside as it does. Rolling back is pointing production at an earlier one.",
+    evidence: [
+      { label: "The build step in CI", path: ".github/workflows/ci.yml" },
+      { label: "The release, watched", path: ".github/workflows/deploy.yml" },
+      { label: "Why each migration only expands", path: "docs/decisions/0007-zero-downtime-deploys.md" },
+    ],
+    gap: "Migrations are still run by hand, before the merge that needs them. CI makes sure each is safe to run that early; it doesn't run it.",
   },
   {
     n: 6,
