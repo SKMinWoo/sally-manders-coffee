@@ -1,0 +1,44 @@
+name: Deploy
+
+# Vercel builds and releases every push to main by itself. This watches it happen from outside
+# (docs/decisions/0007): every migration checked as safe for the code still serving, the live site
+# asked once a second through the switch, then every page and read endpoint checked. It needs no key
+# to Vercel or the database; the one secret it holds posts the figure to /office.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# a newer push replaces this one: Vercel serves the newest commit, so an older one may never go live
+concurrency:
+  group: deploy-watch
+  cancel-in-progress: true
+
+jobs:
+  watch:
+    name: Watch it go live
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            scripts
+            drizzle
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Every migration only expands the schema
+        run: node scripts/ci/expand-only.mjs
+      - name: Watch the switch, then smoke-test the live site
+        run: node scripts/deploy/watch.mjs
+        env:
+          PUSHED_AT: ${{ github.event.repository.pushed_at }}
+      - name: Post the deploy to the back office
+        if: ${{ !cancelled() && hashFiles('.ci/deploy.json') != '' }}
+        run: node scripts/ci/post-facts.mjs
+        env:
+          INGEST_URL: https://sally-manders-coffee.vercel.app/api/ingest/ci
+          CI_INGEST_SECRET: ${{ secrets.CI_INGEST_SECRET }}

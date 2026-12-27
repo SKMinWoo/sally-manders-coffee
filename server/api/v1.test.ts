@@ -9,7 +9,7 @@ import { openApiDocument } from "./openapi";
 import { respond } from "../platform/http";
 import { writeBrief } from "@/server/brief";
 import { Brief, DayHours, DayItems, DaySummary, Footfall, Health, Menu, Problem } from "./schemas";
-import { brief, day, dayHours, dayItems, footfall, health, menu } from "./v1";
+import { brief, buildCommit, day, dayHours, dayItems, footfall, health, menu } from "./v1";
 
 let db: Db, close: () => Promise<void>;
 before(async () => ({ db, close } = await testDb()));
@@ -23,8 +23,29 @@ test("health is degraded until the simulator has written today and tomorrow, the
   assert.equal(Health.parse(before.body).status, "degraded");
   await ensureDays(db, ["2026-11-13", "2026-11-14"]);
   const r = await health(db, NOON);
-  assert.deepEqual(Health.parse(r.body), { status: "ok", time: NOON.toISOString(), today: "2026-11-13", simulatorAhead: true });
+  assert.deepEqual(Health.parse(r.body), { status: "ok", time: NOON.toISOString(), today: "2026-11-13", simulatorAhead: true, commit: null });
+  const sha = "0123456789abcdef0123456789abcdef01234567";
+  assert.equal(Health.parse((await health(db, NOON, sha)).body).commit, sha, "a deployment names its commit");
   assert.equal(r.cache, "none", "health is never cached");
+});
+
+test("the build's commit is Vercel's, else the container's GIT_COMMIT_SHA, and only ever a full sha", () => {
+  const a = "0123456789abcdef0123456789abcdef01234567", b = "fedcba9876543210fedcba9876543210fedcba98";
+  const env = (e: Record<string, string>) => e as unknown as NodeJS.ProcessEnv;
+  assert.equal(buildCommit(env({ VERCEL_GIT_COMMIT_SHA: a, GIT_COMMIT_SHA: b })), a);
+  assert.equal(buildCommit(env({ GIT_COMMIT_SHA: b })), b, "the cluster's image");
+  assert.equal(buildCommit(env({ GIT_COMMIT_SHA: "main" })), null, "a branch name is not a commit");
+  assert.equal(buildCommit(env({})), null);
+});
+
+test("between midnight and the daily job, a tomorrow not written yet is not a missed run", async () => {
+  const status = async (at: string) => Health.parse((await health(db, new Date(at))).body).status;
+  // the 13th and 14th are written; at midnight in Austin tomorrow becomes the 15th
+  assert.equal(await status("2026-11-14T05:59:00Z"), "ok", "a minute to midnight");
+  assert.equal(await status("2026-11-14T06:00:00Z"), "ok", "midnight: the job is three hours away");
+  assert.equal(await status("2026-11-14T09:59:00Z"), "ok", "still inside the job's hour");
+  assert.equal(await status("2026-11-14T10:00:00Z"), "degraded", "the hour is over and the 15th is missing");
+  assert.equal(await status("2026-11-15T06:30:00Z"), "degraded", "today itself is missing, whatever the hour");
 });
 
 test("the menu matches its contract, in board order", async () => {

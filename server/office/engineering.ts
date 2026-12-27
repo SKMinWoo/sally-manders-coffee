@@ -2,7 +2,7 @@
 // its twin has measured. One function feeds both, so the page and the API cannot disagree.
 
 import type { Db } from "@/server/platform/db/client";
-import { factHistory, latestFacts, ordersToDate, type StoredFact } from "./repository";
+import { deployCounts, factHistory, latestFacts, ordersToDate, type StoredFact } from "./repository";
 import { spanStats } from "@/server/reporting";
 import { briefCounts, type BriefCounts } from "@/server/brief";
 import { addDays, shopToday } from "@/lib/time";
@@ -19,6 +19,15 @@ export type Figure = {
   measuredAt: string;
   runUrl: string | null;
   sha: string | null;
+};
+
+/** One measure across several things, charted on the card: the load test's P95 by endpoint. */
+export type Chart = {
+  title: string;
+  bars: { label: string; value: number; display: string }[];
+  runUrl: string;
+  sha: string;
+  measuredAt: string;
 };
 
 /** A run-by-run series for a sparkline, oldest first. */
@@ -43,7 +52,7 @@ export type Visual =
   | { kind: "ai-adoption"; written: number; byModel: number; guarded: number; gap: { changed: number; uncovered: number } | null }
   | { kind: "re-architecture"; modules: number; uses: [string, string][]; violations: number };
 
-export type ClaimReport = Omit<Claim, "code"> & { code: { label: string; url: string }[]; figures: Figure[]; visual: Visual | null };
+export type ClaimReport = Omit<Claim, "code"> & { code: { label: string; url: string }[]; figures: Figure[]; chart: Chart | null; visual: Visual | null };
 
 const n = (x: number) => x.toLocaleString("en-US");
 
@@ -55,6 +64,12 @@ const fromCi = (label: string, value: number, display: string, f: StoredFact): F
 });
 
 const pct = (x: number) => `${x.toFixed(1)}%`;
+
+/** 59.6 s is "1 min 0 s", not "0 min 60 s": round to the second first. */
+const minSec = (ms: number) => {
+  const took = Math.round(ms / 1000);
+  return `${Math.floor(took / 60)} min ${took % 60} s`;
+};
 
 function coverageFigures(f: StoredFact | undefined): Figure[] {
   if (!f) return [];
@@ -141,7 +156,6 @@ function gateFigures(f: StoredFact | undefined): Figure[] {
   const g = f.value as FactValue<"quality-gates">;
   const ran = g.gates.filter((x) => x.outcome !== "skipped");
   const held = ran.filter((x) => x.outcome !== "success").map((x) => x.name);
-  const took = Math.round(g.durationMs / 1000), minutes = Math.floor(took / 60), seconds = took % 60; // 59.6 s is 1 min 0 s, not 0 min 60 s
   return [
     fromCi(
       "The release gate, last main",
@@ -152,7 +166,7 @@ function gateFigures(f: StoredFact | undefined): Figure[] {
     ...(g.baselines
       ? [fromCi("Screenshot baselines matched, every page on a desktop and a phone", g.baselines.matched, `${n(g.baselines.matched)} of ${n(g.baselines.compared)}`, f)]
       : []),
-    fromCi("Checkout to verdict (the 35% is GM's; the shop has no before to measure against)", g.durationMs, `${minutes} min ${seconds} s`, f),
+    fromCi("Checkout to verdict (the 35% is GM's; the shop has no before to measure against)", g.durationMs, minSec(g.durationMs), f),
   ];
 }
 
@@ -168,6 +182,76 @@ function aiFigures(b: BriefCounts, gap: StoredFact | undefined, now: Date): Figu
     out.push(fromCi("Changed lines no test runs, last push to main", g.uncovered, `${n(g.uncovered)} of ${n(g.changed)}`, gap));
   }
   return out;
+}
+
+/** Seconds from a second up; under one, ms read better. */
+const latency = (ms: number) => (ms < 1000 ? `${n(ms)} ms` : `${(ms / 1000).toFixed(2)} s`);
+
+/** The load test's run, and its slowest endpoint. The rest of the endpoints are in the chart. */
+function loadFigures(f: StoredFact | undefined): Figure[] {
+  if (!f) return [];
+  const l = f.value as FactValue<"load-test">;
+  const slowest = l.endpoints[0]!;
+  return [
+    fromCi(`Requests in the last run, ${n(l.users)} visitors over ${Math.round(l.durationMs / 1000)} s, ${(l.requests / (l.durationMs / 1000)).toFixed(1)} a second (~26K a run at GM)`, l.requests, n(l.requests), f),
+    fromCi(`Read against ${n(l.seed.orders)} orders, ${n(l.seed.days)} days of the shop`, l.errors, l.errors ? `${n(l.errors)} errors` : "No errors", f),
+    fromCi("P95, every request", l.p95Ms, latency(l.p95Ms), f),
+    fromCi(`Slowest at P95: ${slowest.name}`, slowest.p95Ms, latency(slowest.p95Ms), f),
+  ];
+}
+
+function loadChart(f: StoredFact | undefined): Chart | null {
+  if (!f) return null;
+  const l = f.value as FactValue<"load-test">;
+  return {
+    title: "P95 by endpoint, slowest first",
+    bars: l.endpoints.map((e) => ({ label: e.name, value: e.p95Ms, display: latency(e.p95Ms) })),
+    runUrl: f.runUrl,
+    sha: f.sha,
+    measuredAt: f.recordedAt.toISOString(),
+  };
+}
+
+/**
+ * Uptime rounded down, never up: one failed probe in 720 is 99.86%, and must not print as 100%.
+ * Only a month with no failure at all reads 100%.
+ */
+const uptimePct = (probes: number, failed: number) => (failed ? Math.floor(((probes - failed) / probes) * 10_000) / 100 : 100);
+
+/** The uptime probe's month, then every deploy counted live, and the last one's switch and smoke test. */
+function deployFigures(counts: { deploys: number; clean: number }, last: StoredFact | undefined, up: StoredFact | undefined, now: Date): Figure[] {
+  const out: Figure[] = [];
+  if (up) {
+    const u = up.value as FactValue<"uptime">;
+    const p = uptimePct(u.probes, u.failed);
+    out.push(fromCi(`Uptime, ${n(u.probes)} probes over ${n(u.days)} day${u.days === 1 ? "" : "s"}`, p, `${p}%`, up));
+  }
+  if (counts.deploys)
+    out.push(live("Deploys watched, and those that went live without a failed request or check", counts.clean, `${n(counts.clean)} of ${n(counts.deploys)}`, now));
+  if (last) {
+    const d = last.value as FactValue<"deploy">;
+    out.push(
+      fromCi(`Requests failed while the last deploy switched over, asked every second (longest wait ${latency(d.probe.longestGapMs)})`, d.probe.failed, `${n(d.probe.failed)} of ${n(d.probe.requests)}`, last),
+      fromCi("Push to live", d.liveMs, minSec(d.liveMs), last),
+      fromCi("Smoke checks on the live site after", d.smoke.passed, `${n(d.smoke.passed)} of ${n(d.smoke.checks)}`, last),
+      fromCi("Migrations so far, each one checked to only add to the schema", d.migrations, n(d.migrations), last),
+    );
+  }
+  return out;
+}
+
+/** The last main's cluster: what ran, how long Argo CD took to sync it, and what health said. */
+function clusterFigures(f: StoredFact | undefined): Figure[] {
+  if (!f) return [];
+  const c = f.value as FactValue<"cluster">;
+  // a pod that answered with another commit is a failed check, whatever its health said
+  const answer = !c.commitMatched ? "Another commit answered" : c.health === "ok" ? "OK, on this commit" : "Degraded";
+  return [
+    fromCi("Services on Kubernetes here (15+ on AKS at GM)", c.services, n(c.services), f),
+    fromCi("Pods ready once Argo CD synced the Helm chart, last main", c.pods.ready, `${n(c.pods.ready)} of ${n(c.pods.total)}`, f),
+    fromCi(`Applied to synced and healthy, ${n(c.resources)} objects from the chart`, c.syncMs, minSec(c.syncMs), f),
+    fromCi("Health, through the shop’s Kubernetes Service", c.commitMatched && c.health === "ok" ? 1 : 0, answer, f),
+  ];
 }
 
 function boundaryFigures(f: StoredFact | undefined): Figure[] {
@@ -239,13 +323,14 @@ function visualsFor(
 }
 
 /** Each running claim's figures. A claim whose figure hasn't been measured yet shows none, never a guess. */
-async function figuresFor(db: Db, now: Date): Promise<{ figures: Record<string, Figure[]>; visuals: Record<string, Visual> }> {
+async function figuresFor(db: Db, now: Date): Promise<{ figures: Record<string, Figure[]>; charts: Record<string, Chart | null>; visuals: Record<string, Visual> }> {
   const today = shopToday(now);
-  const [facts, shop, recent, briefs, unitRuns, uiRuns] = await Promise.all([
+  const [facts, shop, recent, briefs, deploys, unitRuns, uiRuns] = await Promise.all([
     latestFacts(db),
     ordersToDate(db, now),
     spanStats(db, { from: addDays(today, -27), to: today }, now),
     briefCounts(db),
+    deployCounts(db),
     factHistory(db, "unit-tests", 20),
     factHistory(db, "ui-tests", 20),
   ]);
@@ -253,11 +338,14 @@ async function figuresFor(db: Db, now: Date): Promise<{ figures: Record<string, 
   const t = tests?.value as FactValue<"unit-tests"> | undefined;
   const visuals = visualsFor(facts, { unit: unitRuns, ui: uiRuns }, shop, briefs);
   const figures: Record<string, Figure[]> = {
+    aks: clusterFigures(facts.get("cluster")),
     "re-architecture": boundaryFigures(facts.get("boundaries")),
     "ui-tests": testFigures(facts.get("ui-tests"), tests),
     barcode: barcodeFigures(facts.get("barcodes")),
     "quality-gates": gateFigures(facts.get("quality-gates")),
     "ai-adoption": aiFigures(briefs, facts.get("test-gap"), now),
+    performance: loadFigures(facts.get("load-test")),
+    "zero-downtime": deployFigures(deploys, facts.get("deploy"), facts.get("uptime"), now),
     "excel-export": exportFigures(facts.get("export"), recent.lines, now),
     devsecops: [...coverageFigures(facts.get("coverage")), ...securityFigures(facts.get("security"))],
     "full-stack": [
@@ -268,17 +356,18 @@ async function figuresFor(db: Db, now: Date): Promise<{ figures: Record<string, 
         : []),
     ],
   };
-  return { figures, visuals };
+  return { figures, charts: { performance: loadChart(facts.get("load-test")) }, visuals };
 }
 
 export async function engineering(db: Db, now: Date): Promise<{ asOf: string; claims: ClaimReport[] }> {
-  const { figures, visuals } = await figuresFor(db, now);
+  const { figures, charts, visuals } = await figuresFor(db, now);
   return {
     asOf: now.toISOString(),
     claims: CLAIMS.map((c) => ({
       ...c,
       code: c.code.map((x) => ({ label: x.label, url: codeUrl(x.path) })),
       figures: figures[c.id] ?? [],
+      chart: charts[c.id] ?? null,
       // a claim still to come draws nothing, whatever facts are lying about
       visual: c.status === "running" ? (visuals[c.id] ?? null) : null,
     })),
