@@ -11,6 +11,12 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    # eslint-config-next and the typescript-eslint inside it accept TypeScript below 6.1 only: on 7
+    # Vercel's install stops and lint fails. Remove this once both accept a newer one, which shows
+    # in `npm view eslint-config-next peerDependencies` and `npm view typescript-eslint peerDependencies`.
+    ignore:
+      - dependency-name: typescript
+        versions: [">=6.1.0"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
